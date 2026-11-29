@@ -84,6 +84,11 @@ internal sealed class TypeCheckingPass : AbstractPass
     public override void Visit(AssignmentStatement node)
     {
         VariableSymbol symbol = ResolveVariable(node.Name, node.Position);
+        if (node.Operator != AssignmentOperator.Assign && symbol.Type != LangType.Int && symbol.Type != LangType.Double)
+        {
+            throw new SemanticException($"Compound assignment is not supported for type {symbol.Type}", node.Position);
+        }
+
         RequireType(node.Value, symbol.Type);
         node.Symbol = symbol;
     }
@@ -116,6 +121,11 @@ internal sealed class TypeCheckingPass : AbstractPass
         node.ResultType = LangType.Int;
     }
 
+    public override void Visit(DoubleLiteralExpression node)
+    {
+        node.ResultType = LangType.Double;
+    }
+
     public override void Visit(BooleanLiteralExpression node)
     {
         node.ResultType = LangType.Bool;
@@ -139,9 +149,16 @@ internal sealed class TypeCheckingPass : AbstractPass
         {
             case UnaryOperator.Plus:
             case UnaryOperator.Negate:
-                RequireType(node.Operand, LangType.Int);
-                node.ResultType = LangType.Int;
+            {
+                node.Operand.Accept(this);
+                if (node.Operand.ResultType != LangType.Int && node.Operand.ResultType != LangType.Double)
+                {
+                    throw new SemanticException($"Expected Int or Double expression, got {node.Operand.ResultType}", node.Operand.Position);
+                }
+
+                node.ResultType = node.Operand.ResultType;
                 break;
+            }
 
             case UnaryOperator.Not:
                 RequireType(node.Operand, LangType.Bool);
@@ -161,6 +178,19 @@ internal sealed class TypeCheckingPass : AbstractPass
             case BinaryOperator.Subtract:
             case BinaryOperator.Multiply:
             case BinaryOperator.Divide:
+            {
+                node.Left.Accept(this);
+                if (node.Left.ResultType != LangType.Int && node.Left.ResultType != LangType.Double)
+                {
+                    throw new SemanticException($"Expected Int or Double expression, got {node.Left.ResultType}", node.Left.Position);
+                }
+
+                LangType numType = node.Left.ResultType!.Value;
+                RequireType(node.Right, numType);
+                node.ResultType = numType;
+                break;
+            }
+
             case BinaryOperator.Modulo:
                 RequireType(node.Left, LangType.Int);
                 RequireType(node.Right, LangType.Int);
@@ -173,10 +203,17 @@ internal sealed class TypeCheckingPass : AbstractPass
             case BinaryOperator.GreaterOrEqual:
             case BinaryOperator.Equal:
             case BinaryOperator.NotEqual:
-                RequireType(node.Left, LangType.Int);
-                RequireType(node.Right, LangType.Int);
+            {
+                node.Left.Accept(this);
+                if (node.Left.ResultType != LangType.Int && node.Left.ResultType != LangType.Double)
+                {
+                    throw new SemanticException($"Expected Int or Double expression, got {node.Left.ResultType}", node.Left.Position);
+                }
+
+                RequireType(node.Right, node.Left.ResultType!.Value);
                 node.ResultType = LangType.Bool;
                 break;
+            }
 
             case BinaryOperator.And:
             case BinaryOperator.Or:
@@ -230,7 +267,7 @@ internal sealed class TypeCheckingPass : AbstractPass
 
     private VariableSymbol DeclareLocal(string name, LangType type, AstPosition position)
     {
-        if (type != LangType.Int && type != LangType.Bool)
+        if (type != LangType.Int && type != LangType.Bool && type != LangType.Double)
         {
             throw new SemanticException("Variable or parameter must have type int or bool", position);
         }

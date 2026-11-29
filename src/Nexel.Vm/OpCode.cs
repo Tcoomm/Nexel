@@ -32,4 +32,9 @@ public enum OpCode
     Abs,
     Min,
     Max,
+    PushDouble,
+    ReadDouble,
+    PrintDouble,
+    IntToDouble,
+    DoubleToInt,
 }
