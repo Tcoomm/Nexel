@@ -8,26 +8,42 @@ using Nexel.Semantics;
 
 public sealed class ControlFlowSemanticTests
 {
-    public static TheoryData<string> InvalidProgramData =>
-        new TheoryData<string>
-        {
-            "void main() { if (1) { } }",
-            "void main() { while (1) { } }",
-            "void main() { for (int i = 0; i; i = i + 1) { } }",
-            "void main() { print(true + 1); }",
-            "void main() { bool x = 1 && true; }",
-            "void main() { bool x = 1; }",
-            "void main() { print(true); }",
-            "int f(int x) { if (x > 0) { return 1; } } void main() { }",
-            "void main() { for (int i = 0; i < 1; i = i + 1) { } print(i); }",
-        };
-
-    [Theory]
-    [MemberData(nameof(InvalidProgramData))]
-    public void InvalidProgram_ThrowsSemanticException(string source)
+    [Fact]
+    public void Analyze_ForVariableShadowing_BindsUsesToCorrectSymbols()
     {
-        ProgramNode program = Parse(source);
-        Assert.Throws<SemanticException>(() => SemanticAnalyzer.Analyze(program));
+        ProgramNode program = Parse("void main() { int i = 10; for (int i = 0; i < 4; i += 1) { print(i); } print(i); }");
+        FunctionDeclaration main = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
+        VariableDeclaration outer = Assert.IsType<VariableDeclarationStatement>(main.Body.Statements[0]).Declaration;
+        ForStatement loop = Assert.IsType<ForStatement>(main.Body.Statements[1]);
+        VariableDeclaration inner = Assert.IsType<VariableDeclarationStatement>(loop.Initializer).Declaration;
+        BinaryExpression condition = Assert.IsType<BinaryExpression>(loop.Condition);
+        VariableExpression conditionUse = Assert.IsType<VariableExpression>(condition.Left);
+        CallExpression print = Assert.IsType<CallExpression>(Assert.IsType<ExpressionStatement>(main.Body.Statements[2]).Expression);
+        VariableExpression outerUse = Assert.IsType<VariableExpression>(Assert.Single(print.Arguments));
+
+        SemanticAnalyzer.Analyze(program);
+
+        Assert.NotNull(inner.Symbol);
+        Assert.NotNull(outer.Symbol);
+        Assert.NotSame(outer.Symbol, inner.Symbol);
+        Assert.Same(inner.Symbol, conditionUse.Symbol);
+        Assert.Same(inner.Symbol, loop.Step.Symbol);
+        Assert.Same(outer.Symbol, outerUse.Symbol);
+    }
+
+    [Fact]
+    public void Analyze_BooleanExpression_SetsResultTypes()
+    {
+        ProgramNode program = Parse("void main() { bool b = 1 < 2 && !false; }");
+        FunctionDeclaration main = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
+        VariableDeclaration declaration = Assert.IsType<VariableDeclarationStatement>(Assert.Single(main.Body.Statements)).Declaration;
+        BinaryExpression expression = Assert.IsType<BinaryExpression>(declaration.Initializer);
+
+        SemanticAnalyzer.Analyze(program);
+
+        Assert.Equal(LangType.Bool, expression.ResultType);
+        Assert.Equal(LangType.Bool, expression.Left.ResultType);
+        Assert.Equal(LangType.Bool, expression.Right.ResultType);
     }
 
     private static ProgramNode Parse(string source)

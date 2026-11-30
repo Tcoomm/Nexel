@@ -166,7 +166,9 @@ public sealed class Parser
     {
         if (IsValueTypeStart(Current.Kind))
         {
-            return ParseVariableDeclarationStatement();
+            VariableDeclarationStatement declaration = ParseVariableDeclaration();
+            Expect(TokenKind.Semicolon);
+            return declaration;
         }
 
         if (Current.Kind == TokenKind.Return)
@@ -247,7 +249,7 @@ public sealed class Parser
         Expression condition = ParseExpression();
         Expect(TokenKind.Semicolon);
 
-        AssignmentStatement step = ParseForStep();
+        AssignmentStatement step = ParseAssignment();
         Expect(TokenKind.RightParen);
 
         BlockStatement body = ParseBlock();
@@ -258,32 +260,18 @@ public sealed class Parser
     {
         if (IsValueTypeStart(Current.Kind))
         {
-            LangType type = ParseValueType();
-            Token name = ExpectIdentifier();
-            Expect(TokenKind.Assign);
-            Expression initializer = ParseExpression();
-
-            VariableDeclaration declaration = new VariableDeclaration(
-                Position(name), type, name.Lexeme, initializer);
-
-            return new VariableDeclarationStatement(Position(name), declaration);
+            return ParseVariableDeclaration();
         }
 
         return ParseAssignment();
     }
 
-    private AssignmentStatement ParseForStep()
-    {
-        return ParseAssignment();
-    }
-
-    private VariableDeclarationStatement ParseVariableDeclarationStatement()
+    private VariableDeclarationStatement ParseVariableDeclaration()
     {
         LangType type = ParseValueType();
         Token name = ExpectIdentifier();
         Expect(TokenKind.Assign);
         Expression initializer = ParseExpression();
-        Expect(TokenKind.Semicolon);
 
         VariableDeclaration declaration = new VariableDeclaration(
             Position(name), type, name.Lexeme, initializer);

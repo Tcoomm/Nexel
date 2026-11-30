@@ -202,4 +202,41 @@ public sealed class ControlFlowTests
     {
         Assert.Equal("1\n", InterpreterTestRunner.Run(VoidFunctionIfElseBothReturnSource));
     }
+
+    [Fact]
+    public void VoidFunction_EndsWithConditionalReturn_DoesNotEnterNextFunction()
+    {
+        string source = """
+            void f() {
+                if (false) {
+                    return;
+                }
+            }
+
+            void g() {
+                print(99);
+            }
+
+            void main() {
+                f();
+                print(1);
+            }
+            """;
+
+        Assert.Equal("1\n", InterpreterTestRunner.Run(source));
+    }
+
+    [Fact]
+    public void Main_EndsWithConditionalReturn_CompletesNormally()
+    {
+        string source = """
+            void main() {
+                if (false) {
+                    return;
+                }
+            }
+            """;
+
+        Assert.Equal("", InterpreterTestRunner.Run(source));
+    }
 }

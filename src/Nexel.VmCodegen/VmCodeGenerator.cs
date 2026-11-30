@@ -101,7 +101,7 @@ public sealed class VmCodeGenerator : IAstVisitor
 
         bool returnsValue = node.ReturnType != LangType.Void;
 
-        if (_instructions.Count == entryPoint || _instructions[^1].Code != OpCode.Return)
+        if (!returnsValue && (node.Body.Statements.Count == 0 || node.Body.Statements[^1] is not ReturnStatement))
         {
             Emit(new Instruction(OpCode.Return));
         }
