@@ -5,6 +5,7 @@
     <Project Path="src/Nexel.Execution/Nexel.Execution.csproj" />
     <Project Path="src/Nexel.Lexer/Nexel.Lexer.csproj" />
     <Project Path="src/Nexel.Parser/Nexel.Parser.csproj" />
+    <Project Path="src/Nexel.Semantics/Nexel.Semantics.csproj" />
     <Project Path="src/Nexel.Vm/Nexel.Vm.csproj" />
     <Project Path="src/Nexel.VmCodegen/Nexel.VmCodegen.csproj" />
   </Folder>
@@ -12,6 +13,7 @@
     <Project Path="tests/Nexel.AcceptanceTests/Nexel.AcceptanceTests.csproj" />
     <Project Path="tests/Nexel.Lexer.UnitTests/Nexel.Lexer.UnitTests.csproj" />
     <Project Path="tests/Nexel.Parser.UnitTests/Nexel.Parser.UnitTests.csproj" />
+    <Project Path="tests/Nexel.Semantics.UnitTests/Nexel.Semantics.UnitTests.csproj" />
     <Project Path="tests/Nexel.Vm.UnitTests/Nexel.Vm.UnitTests.csproj" />
     <Project Path="tests/Nexel.VmCodegen.UnitTests/Nexel.VmCodegen.UnitTests.csproj" />
   </Folder>

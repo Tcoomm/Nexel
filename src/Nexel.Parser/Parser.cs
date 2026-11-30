@@ -47,12 +47,12 @@ public sealed class Parser
             return ParseFunctionDeclaration(type, name);
         }
 
-        if (type == LangType.Int && Current.Kind == TokenKind.Assign)
+        if (type != LangType.Void && Current.Kind == TokenKind.Assign)
         {
             Advance();
             Expression initializer = ParseGlobalInitializer();
             Expect(TokenKind.Semicolon);
-            return new VariableDeclaration(Position(name), LangType.Int, name.Lexeme, initializer);
+            return new VariableDeclaration(Position(name), type, name.Lexeme, initializer);
         }
 
         throw new ParserException(
@@ -68,9 +68,56 @@ public sealed class Parser
             return LangType.Int;
         }
 
+        if (Current.Kind == TokenKind.Bool)
+        {
+            Advance();
+            return LangType.Bool;
+        }
+
+        if (Current.Kind == TokenKind.Double)
+        {
+            Advance();
+            return LangType.Double;
+        }
+
         Expect(TokenKind.Void);
         return LangType.Void;
     }
+
+    private LangType ParseValueType()
+    {
+        if (Current.Kind == TokenKind.Int)
+        {
+            Advance();
+            return LangType.Int;
+        }
+
+        if (Current.Kind == TokenKind.Bool)
+        {
+            Advance();
+            return LangType.Bool;
+        }
+
+        if (Current.Kind == TokenKind.Double)
+        {
+            Advance();
+            return LangType.Double;
+        }
+
+        throw new ParserException(
+            $"Expected type 'int', 'bool', or 'double', got {Current.Kind} '{Current.Lexeme}'",
+            Current.Position);
+    }
+
+    private static bool IsValueTypeStart(TokenKind kind) =>
+        kind == TokenKind.Int || kind == TokenKind.Bool || kind == TokenKind.Double;
+
+    private static bool IsAssignmentOperator(TokenKind kind) =>
+        kind == TokenKind.Assign
+        || kind == TokenKind.PlusAssign
+        || kind == TokenKind.MinusAssign
+        || kind == TokenKind.StarAssign
+        || kind == TokenKind.SlashAssign;
 
     private FunctionDeclaration ParseFunctionDeclaration(LangType type, Token name)
     {
@@ -95,9 +142,9 @@ public sealed class Parser
 
     private ParameterNode ParseParameter()
     {
-        Expect(TokenKind.Int);
+        LangType type = ParseValueType();
         Token name = ExpectIdentifier();
-        return new ParameterNode(Position(name), LangType.Int, name.Lexeme);
+        return new ParameterNode(Position(name), type, name.Lexeme);
     }
 
     private BlockStatement ParseBlock()
@@ -117,9 +164,11 @@ public sealed class Parser
 
     private Statement ParseStatement()
     {
-        if (Current.Kind == TokenKind.Int)
+        if (IsValueTypeStart(Current.Kind))
         {
-            return ParseVariableDeclarationStatement();
+            VariableDeclarationStatement declaration = ParseVariableDeclaration();
+            Expect(TokenKind.Semicolon);
+            return declaration;
         }
 
         if (Current.Kind == TokenKind.Return)
@@ -132,7 +181,22 @@ public sealed class Parser
             return ParseBlock();
         }
 
-        if (Current.Kind == TokenKind.Identifier && NextKind == TokenKind.Assign)
+        if (Current.Kind == TokenKind.If)
+        {
+            return ParseIfStatement();
+        }
+
+        if (Current.Kind == TokenKind.While)
+        {
+            return ParseWhileStatement();
+        }
+
+        if (Current.Kind == TokenKind.For)
+        {
+            return ParseForStatement();
+        }
+
+        if (Current.Kind == TokenKind.Identifier && IsAssignmentOperator(NextKind))
         {
             return ParseAssignmentStatement();
         }
@@ -143,27 +207,111 @@ public sealed class Parser
         return new ExpressionStatement(position, expression);
     }
 
-    private VariableDeclarationStatement ParseVariableDeclarationStatement()
+    private IfStatement ParseIfStatement()
     {
-        Expect(TokenKind.Int);
+        Token keyword = Current;
+        Expect(TokenKind.If);
+        Expect(TokenKind.LeftParen);
+        Expression condition = ParseExpression();
+        Expect(TokenKind.RightParen);
+        BlockStatement thenBlock = ParseBlock();
+
+        BlockStatement? elseBlock = null;
+        if (Current.Kind == TokenKind.Else)
+        {
+            Advance();
+            elseBlock = ParseBlock();
+        }
+
+        return new IfStatement(Position(keyword), condition, thenBlock, elseBlock);
+    }
+
+    private WhileStatement ParseWhileStatement()
+    {
+        Token keyword = Current;
+        Expect(TokenKind.While);
+        Expect(TokenKind.LeftParen);
+        Expression condition = ParseExpression();
+        Expect(TokenKind.RightParen);
+        BlockStatement body = ParseBlock();
+        return new WhileStatement(Position(keyword), condition, body);
+    }
+
+    private ForStatement ParseForStatement()
+    {
+        Token keyword = Current;
+        Expect(TokenKind.For);
+        Expect(TokenKind.LeftParen);
+
+        Statement initializer = ParseForInitializer();
+        Expect(TokenKind.Semicolon);
+
+        Expression condition = ParseExpression();
+        Expect(TokenKind.Semicolon);
+
+        AssignmentStatement step = ParseAssignment();
+        Expect(TokenKind.RightParen);
+
+        BlockStatement body = ParseBlock();
+        return new ForStatement(Position(keyword), initializer, condition, step, body);
+    }
+
+    private Statement ParseForInitializer()
+    {
+        if (IsValueTypeStart(Current.Kind))
+        {
+            return ParseVariableDeclaration();
+        }
+
+        return ParseAssignment();
+    }
+
+    private VariableDeclarationStatement ParseVariableDeclaration()
+    {
+        LangType type = ParseValueType();
         Token name = ExpectIdentifier();
         Expect(TokenKind.Assign);
         Expression initializer = ParseExpression();
-        Expect(TokenKind.Semicolon);
 
         VariableDeclaration declaration = new VariableDeclaration(
-            Position(name), LangType.Int, name.Lexeme, initializer);
+            Position(name), type, name.Lexeme, initializer);
 
         return new VariableDeclarationStatement(Position(name), declaration);
     }
 
     private AssignmentStatement ParseAssignmentStatement()
     {
-        Token name = ExpectIdentifier();
-        Expect(TokenKind.Assign);
-        Expression value = ParseExpression();
+        AssignmentStatement assignment = ParseAssignment();
         Expect(TokenKind.Semicolon);
-        return new AssignmentStatement(Position(name), name.Lexeme, value);
+        return assignment;
+    }
+
+    private AssignmentStatement ParseAssignment()
+    {
+        Token identifier = ExpectIdentifier();
+        AssignmentOperator op = ParseAssignmentOperator();
+        Expression value = ParseExpression();
+        return new AssignmentStatement(Position(identifier), identifier.Lexeme, value, op);
+    }
+
+    private AssignmentOperator ParseAssignmentOperator()
+    {
+        Token opToken = Current;
+
+        AssignmentOperator op = opToken.Kind switch
+        {
+            TokenKind.Assign => AssignmentOperator.Assign,
+            TokenKind.PlusAssign => AssignmentOperator.Add,
+            TokenKind.MinusAssign => AssignmentOperator.Subtract,
+            TokenKind.StarAssign => AssignmentOperator.Multiply,
+            TokenKind.SlashAssign => AssignmentOperator.Divide,
+            _ => throw new ParserException(
+                $"Expected assignment operator, got {opToken.Kind} '{opToken.Lexeme}'",
+                opToken.Position),
+        };
+
+        Advance();
+        return op;
     }
 
     private ReturnStatement ParseReturnStatement()
@@ -177,12 +325,90 @@ public sealed class Parser
 
     private Expression ParseExpression()
     {
-        return ParseAdditive(allowIdentifiers: true);
+        return ParseOr(allowIdentifiers: true);
     }
 
     private Expression ParseGlobalInitializer()
     {
-        return ParseAdditive(allowIdentifiers: false);
+        return ParseOr(allowIdentifiers: false);
+    }
+
+    private Expression ParseOr(bool allowIdentifiers)
+    {
+        Expression left = ParseAnd(allowIdentifiers);
+
+        while (Current.Kind == TokenKind.Or)
+        {
+            Token op = Current;
+            Advance();
+            Expression right = ParseAnd(allowIdentifiers);
+            left = new BinaryExpression(Position(op), BinaryOperator.Or, left, right);
+        }
+
+        return left;
+    }
+
+    private Expression ParseAnd(bool allowIdentifiers)
+    {
+        Expression left = ParseEquality(allowIdentifiers);
+
+        while (Current.Kind == TokenKind.And)
+        {
+            Token op = Current;
+            Advance();
+            Expression right = ParseEquality(allowIdentifiers);
+            left = new BinaryExpression(Position(op), BinaryOperator.And, left, right);
+        }
+
+        return left;
+    }
+
+    private Expression ParseEquality(bool allowIdentifiers)
+    {
+        Expression left = ParseRelational(allowIdentifiers);
+
+        while (Current.Kind == TokenKind.Equal || Current.Kind == TokenKind.NotEqual)
+        {
+            Token op = Current;
+            Advance();
+            Expression right = ParseRelational(allowIdentifiers);
+
+            BinaryOperator kind = op.Kind == TokenKind.Equal
+                ? BinaryOperator.Equal
+                : BinaryOperator.NotEqual;
+
+            left = new BinaryExpression(Position(op), kind, left, right);
+        }
+
+        return left;
+    }
+
+    private Expression ParseRelational(bool allowIdentifiers)
+    {
+        Expression left = ParseAdditive(allowIdentifiers);
+
+        while (Current.Kind == TokenKind.Less
+            || Current.Kind == TokenKind.LessOrEqual
+            || Current.Kind == TokenKind.Greater
+            || Current.Kind == TokenKind.GreaterOrEqual)
+        {
+            Token op = Current;
+            Advance();
+            Expression right = ParseAdditive(allowIdentifiers);
+
+            BinaryOperator kind = op.Kind switch
+            {
+                TokenKind.Less => BinaryOperator.Less,
+                TokenKind.LessOrEqual => BinaryOperator.LessOrEqual,
+                TokenKind.Greater => BinaryOperator.Greater,
+                TokenKind.GreaterOrEqual => BinaryOperator.GreaterOrEqual,
+                _ => throw new ParserException($"Unexpected operator {op.Kind}", op.Position),
+            };
+
+            left = new BinaryExpression(Position(op), kind, left, right);
+        }
+
+        return left;
     }
 
     private Expression ParseAdditive(bool allowIdentifiers)
@@ -233,15 +459,21 @@ public sealed class Parser
 
     private Expression ParseUnary(bool allowIdentifiers)
     {
-        if (Current.Kind == TokenKind.Plus || Current.Kind == TokenKind.Minus)
+        if (Current.Kind == TokenKind.Plus
+            || Current.Kind == TokenKind.Minus
+            || Current.Kind == TokenKind.Not)
         {
             Token op = Current;
             Advance();
             Expression operand = ParseUnary(allowIdentifiers);
 
-            UnaryOperator kind = op.Kind == TokenKind.Plus
-                ? UnaryOperator.Plus
-                : UnaryOperator.Negate;
+            UnaryOperator kind = op.Kind switch
+            {
+                TokenKind.Plus => UnaryOperator.Plus,
+                TokenKind.Minus => UnaryOperator.Negate,
+                TokenKind.Not => UnaryOperator.Not,
+                _ => throw new ParserException($"Unexpected unary operator {op.Kind}", op.Position),
+            };
 
             return new UnaryExpression(Position(op), kind, operand);
         }
@@ -270,10 +502,34 @@ public sealed class Parser
             return new IntegerLiteralExpression(Position(token), value);
         }
 
+        if (Current.Kind == TokenKind.DoubleLiteral)
+        {
+            if (!double.TryParse(
+                token.Lexeme,
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out double value) || !double.IsFinite(value))
+            {
+                throw new ParserException(
+                    $"Double literal is invalid or out of range: {token.Lexeme}",
+                    token.Position);
+            }
+
+            Advance();
+            return new DoubleLiteralExpression(Position(token), value);
+        }
+
+        if (Current.Kind == TokenKind.True || Current.Kind == TokenKind.False)
+        {
+            bool value = Current.Kind == TokenKind.True;
+            Advance();
+            return new BooleanLiteralExpression(Position(token), value);
+        }
+
         if (Current.Kind == TokenKind.LeftParen)
         {
             Advance();
-            Expression expression = ParseAdditive(allowIdentifiers);
+            Expression expression = ParseOr(allowIdentifiers);
             Expect(TokenKind.RightParen);
             return expression;
         }
