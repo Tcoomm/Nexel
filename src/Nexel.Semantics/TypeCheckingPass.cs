@@ -218,9 +218,9 @@ internal sealed class TypeCheckingPass : AbstractPass
             throw new SemanticException("Function call is not allowed in a global initializer", node.Position);
         }
 
-        if (node.Name == "main")
+        if (node.Name == LanguageFacts.EntryPointName)
         {
-            throw new SemanticException("Explicit call to 'main' is forbidden", node.Position);
+            throw new SemanticException($"Explicit call to '{LanguageFacts.EntryPointName}' is forbidden", node.Position);
         }
 
         if (!_functions.TryGetValue(node.Name, out FunctionSymbol? function))

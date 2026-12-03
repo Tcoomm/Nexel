@@ -1,11 +1,11 @@
-using Nexel.Lexer;
-
 namespace Nexel.Lexer.UnitTests;
+
+using Nexel.Lexer;
 
 public sealed class WhitespaceTests
 {
     [Fact]
-    public void Tokenize_CodeWithAllWhitespaceKinds_ReturnsSameTokenKinds()
+    public void TokenizeCodeWithAllWhitespaceKindsReturnsSameTokenKinds()
     {
         Lexer compactLexer = new Lexer("int value=10;");
         Lexer spacedLexer = new Lexer(" \tint\r\nvalue \t=\n10\r; \t");
@@ -22,7 +22,7 @@ public sealed class WhitespaceTests
     }
 
     [Fact]
-    public void Tokenize_WhitespaceOnly_ReturnsEndOfFile()
+    public void TokenizeWhitespaceOnlyReturnsEndOfFile()
     {
         Lexer lexer = new Lexer(" \t\r\n");
 

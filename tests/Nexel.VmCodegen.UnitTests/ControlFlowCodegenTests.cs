@@ -10,7 +10,7 @@ public sealed class ControlFlowCodegenTests
     private static readonly AstPosition Pos = new AstPosition(1, 1);
 
     [Fact]
-    public void Generate_BooleanLiteral_EmitsPushBool()
+    public void GenerateBooleanLiteralEmitsPushBool()
     {
         VmProgram program = GenerateMain(
             new VariableDeclarationStatement(Pos, new VariableDeclaration(Pos, LangType.Bool, "b", new BooleanLiteralExpression(Pos, true))));
@@ -25,7 +25,7 @@ public sealed class ControlFlowCodegenTests
     }
 
     [Fact]
-    public void Generate_IfWithoutElse_EmitsJumpIfFalse()
+    public void GenerateIfWithoutElseEmitsJumpIfFalse()
     {
         VmProgram program = GenerateMain(
             new IfStatement(
@@ -49,7 +49,7 @@ public sealed class ControlFlowCodegenTests
     }
 
     [Fact]
-    public void Generate_IfWithElse_EmitsJumpToEnd()
+    public void GenerateIfWithElseEmitsJumpToEnd()
     {
         VmProgram program = GenerateMain(
             new IfStatement(
@@ -80,7 +80,7 @@ public sealed class ControlFlowCodegenTests
     }
 
     [Fact]
-    public void Generate_WhileLoop_EmitsBackwardJump()
+    public void GenerateWhileLoopEmitsBackwardJump()
     {
         VmProgram program = GenerateMain(
             new WhileStatement(
@@ -101,7 +101,7 @@ public sealed class ControlFlowCodegenTests
     }
 
     [Fact]
-    public void Generate_ShortCircuitAnd_EmitsJumpIfFalseWithFalseFallback()
+    public void GenerateShortCircuitAndEmitsJumpIfFalseWithFalseFallback()
     {
         VmProgram program = GenerateMain(
             new VariableDeclarationStatement(
@@ -130,7 +130,7 @@ public sealed class ControlFlowCodegenTests
     }
 
     [Fact]
-    public void Generate_ShortCircuitOr_EmitsJumpIfTrueWithTrueFallback()
+    public void GenerateShortCircuitOrEmitsJumpIfTrueWithTrueFallback()
     {
         VmProgram program = GenerateMain(
             new VariableDeclarationStatement(
@@ -159,7 +159,7 @@ public sealed class ControlFlowCodegenTests
     }
 
     [Fact]
-    public void Generate_Comparison_EmitsComparisonOpCode()
+    public void GenerateComparisonEmitsComparisonOpCode()
     {
         VmProgram program = GenerateMain(
             new VariableDeclarationStatement(
@@ -183,7 +183,7 @@ public sealed class ControlFlowCodegenTests
     }
 
     [Fact]
-    public void Generate_NotOperator_EmitsNotOpCode()
+    public void GenerateNotOperatorEmitsNotOpCode()
     {
         VmProgram program = GenerateMain(
             new VariableDeclarationStatement(

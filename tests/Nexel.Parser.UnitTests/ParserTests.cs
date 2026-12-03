@@ -6,8 +6,6 @@ using Nexel.Ast;
 using Nexel.Lexer;
 using Nexel.Parser;
 
-using Xunit;
-
 public sealed class ParserTests
 {
     [Fact]

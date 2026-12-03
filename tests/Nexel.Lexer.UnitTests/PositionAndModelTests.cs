@@ -1,11 +1,11 @@
-using Nexel.Lexer;
-
 namespace Nexel.Lexer.UnitTests;
+
+using Nexel.Lexer;
 
 public sealed class PositionAndModelTests
 {
     [Fact]
-    public void Tokenize_MultiLineInput_TracksTokenPositions()
+    public void TokenizeMultiLineInputTracksTokenPositions()
     {
         Lexer lexer = new Lexer("int x;\n  string name;");
 
@@ -20,7 +20,7 @@ public sealed class PositionAndModelTests
     }
 
     [Fact]
-    public void Token_ToString_ContainsKindLexemeAndPosition()
+    public void TokenToStringContainsKindLexemeAndPosition()
     {
         Token token = new Token(TokenKind.Identifier, "name", new SourcePosition(3, 7));
 
@@ -30,7 +30,7 @@ public sealed class PositionAndModelTests
     }
 
     [Fact]
-    public void LexerException_MessageConstructor_PreservesMessage()
+    public void LexerExceptionMessageConstructorPreservesMessage()
     {
         LexerException exception = new LexerException("message");
 
@@ -38,7 +38,7 @@ public sealed class PositionAndModelTests
     }
 
     [Fact]
-    public void LexerException_InnerExceptionConstructor_PreservesInnerException()
+    public void LexerExceptionInnerExceptionConstructorPreservesInnerException()
     {
         InvalidOperationException inner = new InvalidOperationException("inner");
         LexerException exception = new LexerException("message", inner);
@@ -48,7 +48,7 @@ public sealed class PositionAndModelTests
     }
 
     [Fact]
-    public void LexerException_DefaultConstructor_CreatesException()
+    public void LexerExceptionDefaultConstructorCreatesException()
     {
         LexerException exception = new LexerException();
 

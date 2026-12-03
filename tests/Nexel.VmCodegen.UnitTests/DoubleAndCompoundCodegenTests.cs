@@ -5,14 +5,12 @@ using Nexel.Semantics;
 using Nexel.Vm;
 using Nexel.VmCodegen;
 
-using Xunit;
-
 public sealed class DoubleAndCompoundCodegenTests
 {
     private static readonly AstPosition Pos = new AstPosition(1, 1);
 
     [Fact]
-    public void Generate_DoubleLiteralsAndBuiltins_PopulatesConstantsAndOpCodes()
+    public void GenerateDoubleLiteralsAndBuiltinsPopulatesConstantsAndOpCodes()
     {
         FunctionDeclaration main = new FunctionDeclaration(
             Pos,

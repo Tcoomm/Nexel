@@ -2,8 +2,6 @@ namespace Nexel.Vm.UnitTests;
 
 using System.Globalization;
 
-using Xunit;
-
 public sealed class VirtualMachineDoubleTests
 {
     public static TheoryData<string> InvalidDoubleInputs =>
@@ -28,7 +26,7 @@ public sealed class VirtualMachineDoubleTests
         };
 
     [Fact]
-    public void DoubleArithmeticAndComparisons_ExecuteCorrectly()
+    public void DoubleArithmeticAndComparisonsExecuteCorrectly()
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
         Instruction[] instructions =
@@ -57,7 +55,7 @@ public sealed class VirtualMachineDoubleTests
     }
 
     [Fact]
-    public void DoubleToIntAndIntToDouble_ConvertAndValidateBounds()
+    public void DoubleToIntAndIntToDoubleConvertAndValidateBounds()
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
         Instruction[] instructions =
@@ -82,7 +80,7 @@ public sealed class VirtualMachineDoubleTests
     }
 
     [Fact]
-    public void ReadDoubleAndPrintDouble_IgnoreCustomCulture()
+    public void ReadDoubleAndPrintDoubleIgnoreCustomCulture()
     {
         CultureInfo culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
         culture.NumberFormat.NumberDecimalSeparator = ",";
@@ -107,7 +105,7 @@ public sealed class VirtualMachineDoubleTests
 
     [Theory]
     [MemberData(nameof(InvalidDoubleInputs))]
-    public void ReadDouble_InvalidOrNonFiniteInput_ThrowsVmException(string inputLine)
+    public void ReadDoubleInvalidOrNonFiniteInputThrowsVmException(string inputLine)
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
         Instruction[] instructions =
@@ -122,7 +120,7 @@ public sealed class VirtualMachineDoubleTests
 
     [Theory]
     [MemberData(nameof(OutOfRangeOrNonFiniteDoublesForToInt))]
-    public void DoubleToInt_NonFiniteOrOutOfRange_ThrowsVmException(double value)
+    public void DoubleToIntNonFiniteOrOutOfRangeThrowsVmException(double value)
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
         Instruction[] instructions =
@@ -143,7 +141,7 @@ public sealed class VirtualMachineDoubleTests
     }
 
     [Fact]
-    public void InvalidDoubleConstantIndex_ThrowsVmException()
+    public void InvalidDoubleConstantIndexThrowsVmException()
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
         Instruction[] instructions =
@@ -157,7 +155,7 @@ public sealed class VirtualMachineDoubleTests
     }
 
     [Fact]
-    public void IncompatibleOperandTypes_ThrowsVmException()
+    public void IncompatibleOperandTypesThrowsVmException()
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
         Instruction[] instructions =

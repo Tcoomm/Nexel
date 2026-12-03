@@ -1,6 +1,6 @@
-using Nexel.Lexer;
-
 namespace Nexel.Lexer.UnitTests;
+
+using Nexel.Lexer;
 
 public sealed class IntegerLiteralTests
 {
@@ -16,7 +16,7 @@ public sealed class IntegerLiteralTests
 
     [Theory]
     [MemberData(nameof(IntegerData))]
-    public void Tokenize_Integer_ReturnsIntegerLiteral(string input)
+    public void TokenizeIntegerReturnsIntegerLiteral(string input)
     {
         Lexer lexer = new Lexer(input);
 
@@ -28,7 +28,7 @@ public sealed class IntegerLiteralTests
     }
 
     [Fact]
-    public void Tokenize_NegativeInteger_ReturnsMinusAndIntegerLiteral()
+    public void TokenizeNegativeIntegerReturnsMinusAndIntegerLiteral()
     {
         Lexer lexer = new Lexer("-42");
 

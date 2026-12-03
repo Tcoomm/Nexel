@@ -10,7 +10,7 @@ public sealed class CodegenTests
     private static readonly AstPosition Pos = new AstPosition(1, 1);
 
     [Fact]
-    public void Generate_EmptyMain_EmitsEntryAndMainWithImplicitReturn()
+    public void GenerateEmptyMainEmitsEntryAndMainWithImplicitReturn()
     {
         ProgramNode ast = MainProgram();
 
@@ -41,7 +41,7 @@ public sealed class CodegenTests
     }
 
     [Fact]
-    public void Generate_NestedArithmeticExpression_EmitsStackOperations()
+    public void GenerateNestedArithmeticExpressionEmitsStackOperations()
     {
         Expression expr = Bin(
             BinaryOperator.Add,
@@ -60,7 +60,7 @@ public sealed class CodegenTests
     }
 
     [Fact]
-    public void Generate_AllLegacyArithmeticAndBuiltins_EmitExpectedInstructions()
+    public void GenerateAllLegacyArithmeticAndBuiltinsEmitExpectedInstructions()
     {
         Expression expr = Bin(
             BinaryOperator.Add,
@@ -88,7 +88,7 @@ public sealed class CodegenTests
     }
 
     [Fact]
-    public void Generate_IntExpressionStatement_EmitsPop_WhileVoidCallDoesNot()
+    public void GenerateIntExpressionStatementEmitsPopWhileVoidCallDoesNot()
     {
         FunctionDeclaration notify = new FunctionDeclaration(
             Pos,
@@ -126,7 +126,7 @@ public sealed class CodegenTests
     }
 
     [Fact]
-    public void Generate_SameVariableNameInNestedBlocks_GetsDistinctLocalSlots()
+    public void GenerateSameVariableNameInNestedBlocksGetsDistinctLocalSlots()
     {
         Statement[] body =
         {
@@ -159,7 +159,7 @@ public sealed class CodegenTests
     }
 
     [Fact]
-    public void Generate_GlobalInitializers_EmittedInEntryBeforeCallMain()
+    public void GenerateGlobalInitializersEmittedInEntryBeforeCallMain()
     {
         VariableDeclaration g1 = new VariableDeclaration(Pos, LangType.Int, "first", Bin(BinaryOperator.Add, Lit(40), Lit(2)));
         VariableDeclaration g2 = new VariableDeclaration(Pos, LangType.Int, "second", Lit(10));
@@ -192,7 +192,7 @@ public sealed class CodegenTests
     }
 
     [Fact]
-    public void Generate_ForwardFunctionCall_ResolvesIndexEntryPointAndLocalCount()
+    public void GenerateForwardFunctionCallResolvesIndexEntryPointAndLocalCount()
     {
         FunctionDeclaration main = new FunctionDeclaration(
             Pos,
@@ -236,7 +236,7 @@ public sealed class CodegenTests
     }
 
     [Fact]
-    public void Generate_BuiltinAbsMinMax_EmitsDedicatedOpCodes()
+    public void GenerateBuiltinAbsMinMaxEmitsDedicatedOpCodes()
     {
         Statement[] body =
         {

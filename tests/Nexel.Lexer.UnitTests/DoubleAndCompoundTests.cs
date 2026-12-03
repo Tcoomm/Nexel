@@ -1,6 +1,6 @@
-using Nexel.Lexer;
-
 namespace Nexel.Lexer.UnitTests;
+
+using Nexel.Lexer;
 
 public sealed class DoubleAndCompoundTests
 {
@@ -25,7 +25,7 @@ public sealed class DoubleAndCompoundTests
 
     [Theory]
     [MemberData(nameof(ValidDoubleLiterals))]
-    public void Tokenize_ValidDoubleLiteral_ReturnsDoubleLiteral(string input)
+    public void TokenizeValidDoubleLiteralReturnsDoubleLiteral(string input)
     {
         Lexer lexer = new Lexer(input);
 
@@ -38,7 +38,7 @@ public sealed class DoubleAndCompoundTests
     }
 
     [Fact]
-    public void Tokenize_DotWithoutDigitsOnBothSides_DoesNotProduceDoubleLiteral()
+    public void TokenizeDotWithoutDigitsOnBothSidesDoesNotProduceDoubleLiteral()
     {
         IReadOnlyList<Token> trailingDot = new Lexer("1.").Tokenize();
         Assert.Equal(
@@ -52,7 +52,7 @@ public sealed class DoubleAndCompoundTests
     }
 
     [Fact]
-    public void Tokenize_NegativeDouble_ReturnsMinusAndDoubleLiteral()
+    public void TokenizeNegativeDoubleReturnsMinusAndDoubleLiteral()
     {
         IReadOnlyList<Token> tokens = new Lexer("-12.5").Tokenize();
 
@@ -64,7 +64,7 @@ public sealed class DoubleAndCompoundTests
 
     [Theory]
     [MemberData(nameof(CompoundOperators))]
-    public void Tokenize_DoubleKeywordAndCompoundOperators_ReturnsExpectedKind(string input, TokenKind expected)
+    public void TokenizeDoubleKeywordAndCompoundOperatorsReturnsExpectedKind(string input, TokenKind expected)
     {
         IReadOnlyList<Token> tokens = new Lexer(input).Tokenize();
 
@@ -74,7 +74,7 @@ public sealed class DoubleAndCompoundTests
     }
 
     [Fact]
-    public void Tokenize_SlashAssignAndComments_TracksPositionsAccurately()
+    public void TokenizeSlashAssignAndCommentsTracksPositionsAccurately()
     {
         string source = "/* comment */\ndouble x = 1.5;\nx /= 2.0; // end\nx = x / 1.0;";
         IReadOnlyList<Token> tokens = new Lexer(source).Tokenize();

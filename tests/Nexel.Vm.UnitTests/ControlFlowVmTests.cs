@@ -1,11 +1,18 @@
 namespace Nexel.Vm.UnitTests;
 
-using Xunit;
-
 public sealed class ControlFlowVmTests
 {
+    public static TheoryData<OpCode, int, string> ConditionalJumpCases =>
+        new TheoryData<OpCode, int, string>
+        {
+            { OpCode.JumpIfFalse, 0, "2\n" },
+            { OpCode.JumpIfTrue, 1, "2\n" },
+            { OpCode.JumpIfFalse, 1, "1\n2\n" },
+            { OpCode.JumpIfTrue, 0, "1\n2\n" },
+        };
+
     [Fact]
-    public void Jump_SkipsInstructions()
+    public void JumpSkipsInstructions()
     {
         string output = Run(
             new Instruction(OpCode.Jump, 3),
@@ -18,68 +25,24 @@ public sealed class ControlFlowVmTests
         Assert.Equal("42\n", output);
     }
 
-    [Fact]
-    public void JumpIfFalse_JumpsWhenFalse()
+    [Theory]
+    [MemberData(nameof(ConditionalJumpCases))]
+    public void ConditionalJumpFollowsCondition(OpCode opCode, int condition, string expected)
     {
         string output = Run(
-            new Instruction(OpCode.PushBool, 0),
-            new Instruction(OpCode.JumpIfFalse, 4),
+            new Instruction(OpCode.PushBool, condition),
+            new Instruction(opCode, 4),
             new Instruction(OpCode.Push, 1),
             new Instruction(OpCode.Print),
             new Instruction(OpCode.Push, 2),
             new Instruction(OpCode.Print),
             new Instruction(OpCode.Return));
 
-        Assert.Equal("2\n", output);
+        Assert.Equal(expected, output);
     }
 
     [Fact]
-    public void JumpIfTrue_JumpsWhenTrue()
-    {
-        string output = Run(
-            new Instruction(OpCode.PushBool, 1),
-            new Instruction(OpCode.JumpIfTrue, 4),
-            new Instruction(OpCode.Push, 1),
-            new Instruction(OpCode.Print),
-            new Instruction(OpCode.Push, 2),
-            new Instruction(OpCode.Print),
-            new Instruction(OpCode.Return));
-
-        Assert.Equal("2\n", output);
-    }
-
-    [Fact]
-    public void JumpIfFalse_DoesNotJumpWhenTrue()
-    {
-        string output = Run(
-            new Instruction(OpCode.PushBool, 1),
-            new Instruction(OpCode.JumpIfFalse, 4),
-            new Instruction(OpCode.Push, 1),
-            new Instruction(OpCode.Print),
-            new Instruction(OpCode.Push, 2),
-            new Instruction(OpCode.Print),
-            new Instruction(OpCode.Return));
-
-        Assert.Equal("1\n2\n", output);
-    }
-
-    [Fact]
-    public void JumpIfTrue_DoesNotJumpWhenFalse()
-    {
-        string output = Run(
-            new Instruction(OpCode.PushBool, 0),
-            new Instruction(OpCode.JumpIfTrue, 4),
-            new Instruction(OpCode.Push, 1),
-            new Instruction(OpCode.Print),
-            new Instruction(OpCode.Push, 2),
-            new Instruction(OpCode.Print),
-            new Instruction(OpCode.Return));
-
-        Assert.Equal("1\n2\n", output);
-    }
-
-    [Fact]
-    public void JumpToOutOfBounds_ThrowsVmException()
+    public void JumpToOutOfBoundsThrowsVmException()
     {
         VirtualMachine virtualMachine = new VirtualMachine();
 
@@ -94,7 +57,7 @@ public sealed class ControlFlowVmTests
     }
 
     [Fact]
-    public void PushBool_NormalizesNonZeroToTrue()
+    public void PushBoolNormalizesNonZeroToTrue()
     {
         string output = Run(
             new Instruction(OpCode.PushBool, 5),

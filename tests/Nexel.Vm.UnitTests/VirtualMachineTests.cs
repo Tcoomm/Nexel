@@ -1,11 +1,19 @@
-using Xunit;
-
 namespace Nexel.Vm.UnitTests;
 
 public sealed class VirtualMachineTests
 {
+    public static TheoryData<OpCode, int, int, string> ArithmeticCases =>
+        new TheoryData<OpCode, int, int, string>
+        {
+            { OpCode.Add, 10, 2, "12" },
+            { OpCode.Sub, 10, 3, "7" },
+            { OpCode.Mul, 10, 5, "50" },
+            { OpCode.Div, 20, 5, "4" },
+            { OpCode.Mod, 17, 5, "2" },
+        };
+
     [Fact]
-    public void Push_ShouldPlaceValueOnStack()
+    public void PushShouldPlaceValueOnStack()
     {
         VirtualMachine virtualMachine = new VirtualMachine();
         StringWriter output = new StringWriter();
@@ -21,83 +29,24 @@ public sealed class VirtualMachineTests
         Assert.Equal("42" + Environment.NewLine, output.ToString());
     }
 
-    [Fact]
-    public void Add_ShouldAddTwoValues()
+    [Theory]
+    [MemberData(nameof(ArithmeticCases))]
+    public void ArithmeticUsesCorrectOperandOrder(OpCode opCode, int left, int right, string expected)
     {
         string output = ExecuteAndGetOutput(
             new List<Instruction>
             {
-                new Instruction(OpCode.Push, 10),
-                new Instruction(OpCode.Push, 2),
-                new Instruction(OpCode.Add),
+                new Instruction(OpCode.Push, left),
+                new Instruction(OpCode.Push, right),
+                new Instruction(opCode),
                 new Instruction(OpCode.Print),
             });
 
-        Assert.Equal("12" + Environment.NewLine, output);
+        Assert.Equal(expected + Environment.NewLine, output);
     }
 
     [Fact]
-    public void Sub_ShouldUseCorrectOperandOrder()
-    {
-        string output = ExecuteAndGetOutput(
-            new List<Instruction>
-            {
-                new Instruction(OpCode.Push, 10),
-                new Instruction(OpCode.Push, 3),
-                new Instruction(OpCode.Sub),
-                new Instruction(OpCode.Print),
-            });
-
-        Assert.Equal("7" + Environment.NewLine, output);
-    }
-
-    [Fact]
-    public void Mul_ShouldMultiplyTwoValues()
-    {
-        string output = ExecuteAndGetOutput(
-            new List<Instruction>
-            {
-                new Instruction(OpCode.Push, 10),
-                new Instruction(OpCode.Push, 5),
-                new Instruction(OpCode.Mul),
-                new Instruction(OpCode.Print),
-            });
-
-        Assert.Equal("50" + Environment.NewLine, output);
-    }
-
-    [Fact]
-    public void Div_ShouldUseCorrectOperandOrder()
-    {
-        string output = ExecuteAndGetOutput(
-            new List<Instruction>
-            {
-                new Instruction(OpCode.Push, 20),
-                new Instruction(OpCode.Push, 5),
-                new Instruction(OpCode.Div),
-                new Instruction(OpCode.Print),
-            });
-
-        Assert.Equal("4" + Environment.NewLine, output);
-    }
-
-    [Fact]
-    public void Mod_ShouldUseCorrectOperandOrder()
-    {
-        string output = ExecuteAndGetOutput(
-            new List<Instruction>
-            {
-                new Instruction(OpCode.Push, 17),
-                new Instruction(OpCode.Push, 5),
-                new Instruction(OpCode.Mod),
-                new Instruction(OpCode.Print),
-            });
-
-        Assert.Equal("2" + Environment.NewLine, output);
-    }
-
-    [Fact]
-    public void Neg_ShouldNegateValue()
+    public void NegShouldNegateValue()
     {
         string output = ExecuteAndGetOutput(
             new List<Instruction>
@@ -111,24 +60,22 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void Pop_ShouldRemoveValueFromStack()
+    public void PopShouldRemoveValueFromStack()
     {
-        VirtualMachine virtualMachine = new VirtualMachine();
+        string output = ExecuteAndGetOutput(
+            new List<Instruction>
+            {
+                new Instruction(OpCode.Push, 7),
+                new Instruction(OpCode.Push, 42),
+                new Instruction(OpCode.Pop),
+                new Instruction(OpCode.Print),
+            });
 
-        List<Instruction> program = new List<Instruction>
-        {
-            new Instruction(OpCode.Push, 42),
-            new Instruction(OpCode.Pop),
-        };
-
-        virtualMachine.Execute(
-            program,
-            new StringReader(string.Empty),
-            new StringWriter());
+        Assert.Equal("7" + Environment.NewLine, output);
     }
 
     [Fact]
-    public void Input_ShouldReadInteger()
+    public void InputShouldReadInteger()
     {
         string output = ExecuteAndGetOutput(
             new List<Instruction>
@@ -144,7 +91,7 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void Print_ShouldWriteOneLine()
+    public void PrintShouldWriteOneLine()
     {
         string output = ExecuteAndGetOutput(
             new List<Instruction>
@@ -157,7 +104,7 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void CompoundExpression_ShouldProduceTwenty()
+    public void CompoundExpressionShouldProduceTwenty()
     {
         string output = ExecuteAndGetOutput(
             new List<Instruction>
@@ -174,7 +121,7 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void EmptyProgram_ShouldCompleteSuccessfully()
+    public void EmptyProgramShouldCompleteSuccessfully()
     {
         VirtualMachine virtualMachine = new VirtualMachine();
 
@@ -185,7 +132,7 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void MultiplePrint_ShouldWriteSeparateLines()
+    public void MultiplePrintShouldWriteSeparateLines()
     {
         string output = ExecuteAndGetOutput(
             new List<Instruction>
@@ -202,7 +149,7 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void BinaryInstruction_ShouldThrowOnStackUnderflow()
+    public void BinaryInstructionShouldThrowOnStackUnderflow()
     {
         VirtualMachine virtualMachine = new VirtualMachine();
 
@@ -220,7 +167,7 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void Div_ShouldThrowOnZero()
+    public void DivShouldThrowOnZero()
     {
         VirtualMachine virtualMachine = new VirtualMachine();
 
@@ -239,7 +186,7 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void Mod_ShouldThrowOnZero()
+    public void ModShouldThrowOnZero()
     {
         VirtualMachine virtualMachine = new VirtualMachine();
 
@@ -258,7 +205,7 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void Input_ShouldThrowOnEndOfInput()
+    public void InputShouldThrowOnEndOfInput()
     {
         VirtualMachine virtualMachine = new VirtualMachine();
 
@@ -270,7 +217,7 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void Input_ShouldThrowOnInvalidInteger()
+    public void InputShouldThrowOnInvalidInteger()
     {
         VirtualMachine virtualMachine = new VirtualMachine();
 
@@ -282,7 +229,7 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void Neg_ShouldThrowOnEmptyStack()
+    public void NegShouldThrowOnEmptyStack()
     {
         VirtualMachine virtualMachine = new VirtualMachine();
 
@@ -294,7 +241,7 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void ArithmeticOverflow_ShouldThrowVmException()
+    public void ArithmeticOverflowShouldThrowVmException()
     {
         VirtualMachine virtualMachine = new VirtualMachine();
 
@@ -313,7 +260,7 @@ public sealed class VirtualMachineTests
     }
 
     [Fact]
-    public void NegatingMinValue_ShouldThrowVmException()
+    public void NegatingMinValueShouldThrowVmException()
     {
         VirtualMachine virtualMachine = new VirtualMachine();
 

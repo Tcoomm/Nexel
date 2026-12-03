@@ -30,7 +30,7 @@ public sealed class NumericAndCompoundSemanticTests
         };
 
     [Fact]
-    public void Analyze_ValidDoubleAndCompoundProgram_Succeeds()
+    public void AnalyzeValidDoubleAndCompoundProgramSucceeds()
     {
         string source = """
             double g = 2.5;
@@ -60,7 +60,7 @@ public sealed class NumericAndCompoundSemanticTests
 
     [Theory]
     [MemberData(nameof(InvalidNumericAndCompoundPrograms))]
-    public void Analyze_InvalidNumericOrCompoundProgram_ThrowsSemanticException(string source)
+    public void AnalyzeInvalidNumericOrCompoundProgramThrowsSemanticException(string source)
     {
         ProgramNode program = Parse(source);
         Assert.Throws<SemanticException>(() => SemanticAnalyzer.Analyze(program));

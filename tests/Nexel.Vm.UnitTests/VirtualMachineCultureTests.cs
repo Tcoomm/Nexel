@@ -2,12 +2,10 @@ namespace Nexel.Vm.UnitTests;
 
 using System.Globalization;
 
-using Xunit;
-
 public sealed class VirtualMachineCultureTests
 {
     [Fact]
-    public void Print_UsesInvariantCulture()
+    public void PrintUsesInvariantCulture()
     {
         CultureInfo culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
         culture.NumberFormat.NegativeSign = "~";

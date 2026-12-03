@@ -1,6 +1,6 @@
-using Nexel.Lexer;
-
 namespace Nexel.Lexer.UnitTests;
+
+using Nexel.Lexer;
 
 public sealed class KeywordTests
 {
@@ -22,7 +22,7 @@ public sealed class KeywordTests
 
     [Theory]
     [MemberData(nameof(KeywordData))]
-    public void Tokenize_Keyword_ReturnsExpectedKind(string input, TokenKind expectedKind)
+    public void TokenizeKeywordReturnsExpectedKind(string input, TokenKind expectedKind)
     {
         Lexer lexer = new Lexer(input);
 

@@ -1,6 +1,6 @@
-using Nexel.Lexer;
-
 namespace Nexel.Lexer.UnitTests;
+
+using Nexel.Lexer;
 
 public sealed class IdentifierTests
 {
@@ -19,7 +19,7 @@ public sealed class IdentifierTests
 
     [Theory]
     [MemberData(nameof(IdentifierData))]
-    public void Tokenize_ValidIdentifier_ReturnsIdentifier(string input)
+    public void TokenizeValidIdentifierReturnsIdentifier(string input)
     {
         Lexer lexer = new Lexer(input);
 

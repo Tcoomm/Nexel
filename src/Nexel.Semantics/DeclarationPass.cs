@@ -5,18 +5,11 @@ using Nexel.Ast;
 internal sealed class DeclarationPass : AbstractPass
 {
     private readonly Dictionary<string, VariableSymbol> _globals = new Dictionary<string, VariableSymbol>(StringComparer.Ordinal);
-    private readonly Dictionary<string, FunctionSymbol> _functions = new Dictionary<string, FunctionSymbol>(StringComparer.Ordinal)
-    {
-        ["readInt"] = new FunctionSymbol("readInt", LangType.Int, Array.Empty<LangType>()),
-        ["print"] = new FunctionSymbol("print", LangType.Void, new[] { LangType.Int }),
-        ["readDouble"] = new FunctionSymbol("readDouble", LangType.Double, Array.Empty<LangType>()),
-        ["printDouble"] = new FunctionSymbol("printDouble", LangType.Void, new[] { LangType.Double }),
-        ["toDouble"] = new FunctionSymbol("toDouble", LangType.Double, new[] { LangType.Int }),
-        ["toInt"] = new FunctionSymbol("toInt", LangType.Int, new[] { LangType.Double }),
-        ["abs"] = new FunctionSymbol("abs", LangType.Int, new[] { LangType.Int }),
-        ["min"] = new FunctionSymbol("min", LangType.Int, new[] { LangType.Int, LangType.Int }),
-        ["max"] = new FunctionSymbol("max", LangType.Int, new[] { LangType.Int, LangType.Int }),
-    };
+    private readonly Dictionary<string, FunctionSymbol> _functions = LanguageFacts.Builtins.Values
+        .ToDictionary(
+            builtin => builtin.Name,
+            builtin => new FunctionSymbol(builtin.Name, builtin.ReturnType, builtin.ParameterTypes),
+            StringComparer.Ordinal);
 
     public IReadOnlyDictionary<string, VariableSymbol> Globals => _globals;
 
@@ -26,9 +19,9 @@ internal sealed class DeclarationPass : AbstractPass
     {
         base.Visit(node);
 
-        if (!_functions.TryGetValue("main", out FunctionSymbol? main))
+        if (!_functions.TryGetValue(LanguageFacts.EntryPointName, out FunctionSymbol? main))
         {
-            throw new SemanticException("Program must define 'void main()'", node.Position);
+            throw new SemanticException($"Program must define 'void {LanguageFacts.EntryPointName}()'", node.Position);
         }
 
         node.MainFunction = main;
@@ -60,9 +53,9 @@ internal sealed class DeclarationPass : AbstractPass
             throw new SemanticException("Invalid function return type", node.Position);
         }
 
-        if (node.Name == "main" && (node.ReturnType != LangType.Void || node.Parameters.Count != 0))
+        if (node.Name == LanguageFacts.EntryPointName && (node.ReturnType != LangType.Void || node.Parameters.Count != 0))
         {
-            throw new SemanticException("Function 'main' must have signature 'void main()'", node.Position);
+            throw new SemanticException($"Function '{LanguageFacts.EntryPointName}' must have signature 'void {LanguageFacts.EntryPointName}()'", node.Position);
         }
 
         FunctionSymbol symbol = new FunctionSymbol(node.Name, node.ReturnType, node.Parameters.Select(parameter => parameter.Type).ToArray());

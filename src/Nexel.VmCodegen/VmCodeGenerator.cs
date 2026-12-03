@@ -5,19 +5,6 @@ using Nexel.Vm;
 
 public sealed class VmCodeGenerator : IAstVisitor
 {
-    private static readonly IReadOnlyDictionary<string, OpCode> Builtins = new Dictionary<string, OpCode>(StringComparer.Ordinal)
-    {
-        ["readInt"] = OpCode.ReadInt,
-        ["print"] = OpCode.Print,
-        ["readDouble"] = OpCode.ReadDouble,
-        ["printDouble"] = OpCode.PrintDouble,
-        ["toDouble"] = OpCode.IntToDouble,
-        ["toInt"] = OpCode.DoubleToInt,
-        ["abs"] = OpCode.Abs,
-        ["min"] = OpCode.Min,
-        ["max"] = OpCode.Max,
-    };
-
     private readonly List<Instruction> _instructions = new List<Instruction>();
     private readonly List<double> _doubleConstants = new List<double>();
     private readonly Dictionary<long, int> _doubleConstantIndices = new Dictionary<long, int>();
@@ -300,8 +287,21 @@ public sealed class VmCodeGenerator : IAstVisitor
         FunctionSymbol function = RequireSymbol(node.Symbol, node.Position);
         EmitArguments(node.Arguments);
 
-        if (Builtins.TryGetValue(function.Name, out OpCode opCode))
+        if (LanguageFacts.Builtins.TryGetValue(function.Name, out BuiltinFunction? builtin))
         {
+            OpCode opCode = builtin.Id switch
+            {
+                BuiltinFunctionId.ReadInt => OpCode.ReadInt,
+                BuiltinFunctionId.Print => OpCode.Print,
+                BuiltinFunctionId.ReadDouble => OpCode.ReadDouble,
+                BuiltinFunctionId.PrintDouble => OpCode.PrintDouble,
+                BuiltinFunctionId.ToDouble => OpCode.IntToDouble,
+                BuiltinFunctionId.ToInt => OpCode.DoubleToInt,
+                BuiltinFunctionId.Abs => OpCode.Abs,
+                BuiltinFunctionId.Min => OpCode.Min,
+                BuiltinFunctionId.Max => OpCode.Max,
+                _ => throw new CodegenException($"Unsupported builtin function '{function.Name}'", node.Position),
+            };
             Emit(new Instruction(opCode));
         }
         else

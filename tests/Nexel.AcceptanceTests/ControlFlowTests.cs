@@ -153,58 +153,58 @@ public sealed class ControlFlowTests
 
     [Theory]
     [MemberData(nameof(FactorialData))]
-    public void Factorial_ComputesCorrectly(string input, string expected)
+    public void FactorialComputesCorrectly(string input, string expected)
     {
         Assert.Equal(expected, InterpreterTestRunner.Run(FactorialSource, input));
     }
 
     [Theory]
     [MemberData(nameof(IsPrimeData))]
-    public void IsPrime_ComputesCorrectly(string input, string expected)
+    public void IsPrimeComputesCorrectly(string input, string expected)
     {
         Assert.Equal(expected, InterpreterTestRunner.Run(IsPrimeSource, input));
     }
 
     [Fact]
-    public void WhileLoop_SumOneToFive_Returns15()
+    public void WhileLoopSumOneToFiveReturns15()
     {
         Assert.Equal("15\n", InterpreterTestRunner.Run(WhileLoopSource));
     }
 
     [Theory]
     [MemberData(nameof(MutualRecursionData))]
-    public void MutualRecursion_EvenOdd(string input, string expected)
+    public void MutualRecursionEvenOdd(string input, string expected)
     {
         Assert.Equal(expected, InterpreterTestRunner.Run(MutualRecursionSource, input));
     }
 
     [Fact]
-    public void ShortCircuit_SkipsRightOperand_DoesNotReadInput()
+    public void ShortCircuitSkipsRightOperandDoesNotReadInput()
     {
         Assert.Equal("1\n", InterpreterTestRunner.Run(ShortCircuitSkipSource));
     }
 
     [Theory]
     [MemberData(nameof(ShortCircuitEvaluateData))]
-    public void ShortCircuit_EvaluatesRightOperand_WhenNeeded(string input, string expected)
+    public void ShortCircuitEvaluatesRightOperandWhenNeeded(string input, string expected)
     {
         Assert.Equal(expected, InterpreterTestRunner.Run(ShortCircuitEvaluateSource, input));
     }
 
     [Fact]
-    public void VoidFunction_IfFalseWithReturn_DoesNotFallThrough()
+    public void VoidFunctionIfFalseWithReturnDoesNotFallThrough()
     {
         Assert.Equal("1\n", InterpreterTestRunner.Run(VoidFunctionIfFalseSource));
     }
 
     [Fact]
-    public void VoidFunction_IfElseBothReturn_DoesNotFallThrough()
+    public void VoidFunctionIfElseBothReturnDoesNotFallThrough()
     {
         Assert.Equal("1\n", InterpreterTestRunner.Run(VoidFunctionIfElseBothReturnSource));
     }
 
     [Fact]
-    public void VoidFunction_EndsWithConditionalReturn_DoesNotEnterNextFunction()
+    public void VoidFunctionEndsWithConditionalReturnDoesNotEnterNextFunction()
     {
         string source = """
             void f() {
@@ -227,7 +227,7 @@ public sealed class ControlFlowTests
     }
 
     [Fact]
-    public void Main_EndsWithConditionalReturn_CompletesNormally()
+    public void MainEndsWithConditionalReturnCompletesNormally()
     {
         string source = """
             void main() {

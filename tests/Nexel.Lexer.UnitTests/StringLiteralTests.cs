@@ -1,6 +1,6 @@
-using Nexel.Lexer;
-
 namespace Nexel.Lexer.UnitTests;
+
+using Nexel.Lexer;
 
 public sealed class StringLiteralTests
 {
@@ -29,7 +29,7 @@ public sealed class StringLiteralTests
 
     [Theory]
     [MemberData(nameof(ValidStringData))]
-    public void Tokenize_ValidString_ReturnsStringLiteral(string input, string expectedLexeme)
+    public void TokenizeValidStringReturnsStringLiteral(string input, string expectedLexeme)
     {
         Lexer lexer = new Lexer(input);
 
@@ -42,7 +42,7 @@ public sealed class StringLiteralTests
 
     [Theory]
     [MemberData(nameof(UnterminatedStringData))]
-    public void Tokenize_UnterminatedString_ThrowsLexerException(string input)
+    public void TokenizeUnterminatedStringThrowsLexerException(string input)
     {
         Lexer lexer = new Lexer(input);
 
@@ -52,7 +52,7 @@ public sealed class StringLiteralTests
     }
 
     [Fact]
-    public void Tokenize_UnknownEscape_ThrowsLexerExceptionAtEscapePosition()
+    public void TokenizeUnknownEscapeThrowsLexerExceptionAtEscapePosition()
     {
         Lexer lexer = new Lexer("\"ab\\q\"");
 

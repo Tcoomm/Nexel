@@ -5,8 +5,6 @@ using Nexel.Parser;
 using Nexel.Semantics;
 using Nexel.Vm;
 
-using Xunit;
-
 public sealed class NewFeaturesTests
 {
     private const string RectangleAreaProgram = """

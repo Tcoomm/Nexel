@@ -1,6 +1,6 @@
-using Nexel.Lexer;
-
 namespace Nexel.Lexer.UnitTests;
+
+using Nexel.Lexer;
 
 public sealed class SeparatorTests
 {
@@ -20,7 +20,7 @@ public sealed class SeparatorTests
 
     [Theory]
     [MemberData(nameof(SeparatorData))]
-    public void Tokenize_Separator_ReturnsExpectedKind(string input, TokenKind expectedKind)
+    public void TokenizeSeparatorReturnsExpectedKind(string input, TokenKind expectedKind)
     {
         Lexer lexer = new Lexer(input);
 

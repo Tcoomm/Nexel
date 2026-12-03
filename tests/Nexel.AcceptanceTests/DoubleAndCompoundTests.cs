@@ -148,7 +148,7 @@ public sealed class DoubleAndCompoundTests
 
     [Theory]
     [MemberData(nameof(Programs))]
-    public void Execute_ValidProgram_ReturnsExpectedOutput(
+    public void ExecuteValidProgramReturnsExpectedOutput(
         string source, string input, string expected)
     {
         Assert.Equal(expected, InterpreterTestRunner.Run(source, input));
@@ -156,7 +156,7 @@ public sealed class DoubleAndCompoundTests
 
     [Theory]
     [MemberData(nameof(InvalidPrograms))]
-    public void Execute_InvalidProgram_ThrowsSemanticException(string source)
+    public void ExecuteInvalidProgramThrowsSemanticException(string source)
     {
         Assert.Throws<SemanticException>(
             () => InterpreterTestRunner.Run(source));
@@ -164,7 +164,7 @@ public sealed class DoubleAndCompoundTests
 
     [Theory]
     [MemberData(nameof(RuntimeErrors))]
-    public void Execute_InvalidValue_ThrowsVmException(
+    public void ExecuteInvalidValueThrowsVmException(
         string source, string input)
     {
         Assert.Throws<VmException>(

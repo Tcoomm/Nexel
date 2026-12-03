@@ -1,8 +1,8 @@
+namespace Nexel.AcceptanceTests;
+
 using Nexel.Lexer;
 using Nexel.Parser;
 using Nexel.Vm;
-
-namespace Nexel.AcceptanceTests;
 
 public sealed class InterpreterTests
 {

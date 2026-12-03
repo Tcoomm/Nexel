@@ -6,8 +6,6 @@ using Nexel.Ast;
 using Nexel.Lexer;
 using Nexel.Parser;
 
-using Xunit;
-
 public sealed class DoubleAndCompoundParserTests
 {
     public static TheoryData<string> InvalidNumericAndCompoundSyntax =>
@@ -60,7 +58,7 @@ public sealed class DoubleAndCompoundParserTests
 
     [Theory]
     [MemberData(nameof(InvalidNumericAndCompoundSyntax))]
-    public void ParseInvalidDoubleOrCompoundSyntax_ThrowsParserException(string source)
+    public void ParseInvalidDoubleOrCompoundSyntaxThrowsParserException(string source)
     {
         Assert.Throws<ParserException>(() => Parse(source));
     }

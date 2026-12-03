@@ -1,6 +1,6 @@
-using Nexel.Lexer;
-
 namespace Nexel.Lexer.UnitTests;
+
+using Nexel.Lexer;
 
 public sealed class CommentTests
 {
@@ -15,7 +15,7 @@ public sealed class CommentTests
 
     [Theory]
     [MemberData(nameof(CommentedCodeData))]
-    public void Tokenize_Comments_AreIgnored(string input)
+    public void TokenizeCommentsAreIgnored(string input)
     {
         Lexer lexer = new Lexer(input);
 
@@ -35,7 +35,7 @@ public sealed class CommentTests
     }
 
     [Fact]
-    public void Tokenize_UnterminatedMultiLineComment_ThrowsLexerException()
+    public void TokenizeUnterminatedMultiLineCommentThrowsLexerException()
     {
         Lexer lexer = new Lexer("/* comment");
 

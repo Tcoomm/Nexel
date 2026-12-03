@@ -1,11 +1,9 @@
 ﻿namespace Nexel.Vm.UnitTests;
 
-using Xunit;
-
 public sealed class VmProgramExecutionTests
 {
     [Fact]
-    public void LocalAndGlobalSlots_AreIsolatedAndDoNotCorruptEachOther()
+    public void LocalAndGlobalSlotsAreIsolatedAndDoNotCorruptEachOther()
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 2, ReturnsValue: false);
         Instruction[] instructions =
@@ -30,7 +28,7 @@ public sealed class VmProgramExecutionTests
     }
 
     [Fact]
-    public void Call_f_10_3_AssignsParametersInOrderAndReturns7()
+    public void Callf103AssignsParametersInOrderAndReturns7()
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
         VmFunction sub = new VmFunction("sub", EntryPoint: 5, ParameterCount: 2, LocalCount: 2, ReturnsValue: true);
@@ -53,7 +51,7 @@ public sealed class VmProgramExecutionTests
     }
 
     [Fact]
-    public void Call_100PlusF2_PreservesCallerStackBelowStackBase()
+    public void Call100PlusF2PreservesCallerStackBelowStackBase()
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
         VmFunction dbl = new VmFunction("dbl", EntryPoint: 6, ParameterCount: 1, LocalCount: 1, ReturnsValue: true);
@@ -77,7 +75,7 @@ public sealed class VmProgramExecutionTests
     }
 
     [Fact]
-    public void TwoSequentialCalls_ReceiveFreshLocalFrames()
+    public void TwoSequentialCallsReceiveFreshLocalFrames()
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
         VmFunction fn = new VmFunction("fn", EntryPoint: 5, ParameterCount: 0, LocalCount: 1, ReturnsValue: true);
@@ -102,7 +100,7 @@ public sealed class VmProgramExecutionTests
     }
 
     [Fact]
-    public void VoidCall_FollowedByPrintNumber_LeavesStackClean()
+    public void VoidCallFollowedByPrintNumberLeavesStackClean()
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
         VmFunction noop = new VmFunction("noop", EntryPoint: 4, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
@@ -121,7 +119,7 @@ public sealed class VmProgramExecutionTests
     }
 
     [Fact]
-    public void AbsMinMax_ProduceExpectedResults()
+    public void AbsMinMaxProduceExpectedResults()
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
         Instruction[] instructions =
@@ -146,7 +144,7 @@ public sealed class VmProgramExecutionTests
     }
 
     [Fact]
-    public void Abs_MinimumValue_ThrowsVmException()
+    public void AbsMinimumValueThrowsVmException()
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 0, ReturnsValue: false);
         Instruction[] instructions =
@@ -173,7 +171,7 @@ public sealed class VmProgramExecutionTests
 
     [Theory]
     [MemberData(nameof(InvalidInstructions))]
-    public void InvalidInstruction_ThrowsVmException(OpCode opCode, int operand)
+    public void InvalidInstructionThrowsVmException(OpCode opCode, int operand)
     {
         VmFunction entry = new VmFunction("<entry>", EntryPoint: 0, ParameterCount: 0, LocalCount: 1, ReturnsValue: false);
         Instruction[] instructions =

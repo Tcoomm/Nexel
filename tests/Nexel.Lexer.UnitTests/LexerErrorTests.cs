@@ -1,6 +1,6 @@
-using Nexel.Lexer;
-
 namespace Nexel.Lexer.UnitTests;
+
+using Nexel.Lexer;
 
 public sealed class LexerErrorTests
 {
@@ -14,7 +14,7 @@ public sealed class LexerErrorTests
 
     [Theory]
     [MemberData(nameof(InvalidCharacterData))]
-    public void Tokenize_InvalidCharacter_ThrowsLexerException(string input, string expectedMessage)
+    public void TokenizeInvalidCharacterThrowsLexerException(string input, string expectedMessage)
     {
         Lexer lexer = new Lexer(input);
 
@@ -25,7 +25,7 @@ public sealed class LexerErrorTests
     }
 
     [Fact]
-    public void Constructor_NullSource_ThrowsArgumentNullException()
+    public void ConstructorNullSourceThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() => new Lexer(null!));
     }

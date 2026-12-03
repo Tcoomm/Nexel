@@ -9,7 +9,7 @@ using Nexel.Semantics;
 public sealed class ControlFlowSemanticTests
 {
     [Fact]
-    public void Analyze_ForVariableShadowing_BindsUsesToCorrectSymbols()
+    public void AnalyzeForVariableShadowingBindsUsesToCorrectSymbols()
     {
         ProgramNode program = Parse("void main() { int i = 10; for (int i = 0; i < 4; i += 1) { print(i); } print(i); }");
         FunctionDeclaration main = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
@@ -32,7 +32,7 @@ public sealed class ControlFlowSemanticTests
     }
 
     [Fact]
-    public void Analyze_BooleanExpression_SetsResultTypes()
+    public void AnalyzeBooleanExpressionSetsResultTypes()
     {
         ProgramNode program = Parse("void main() { bool b = 1 < 2 && !false; }");
         FunctionDeclaration main = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));

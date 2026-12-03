@@ -117,10 +117,9 @@ string_literal ::= '"' (string_char | escape)* '"'
 ```ebnf
 program = { external_declaration } ;
 
-external_declaration = global_variable_declaration
-                     | function_definition ;
-
-global_variable_declaration = value_type, identifier, "=", global_initializer, ";" ;
+external_declaration = value_type, identifier,
+    ( function_suffix | "=", global_initializer, ";" )
+                     | "void", identifier, function_suffix ;
 
 global_initializer = global_logical_or_expression ;
 global_logical_or_expression = global_logical_and_expression,
@@ -142,9 +141,7 @@ global_primary_expression = integer_literal
                            | "false"
                            | "(", global_initializer, ")" ;
 
-function_definition = function_return_type, identifier,
-    "(", [ parameter_list ], ")", block ;
-function_return_type = value_type | "void" ;
+function_suffix = "(", [ parameter_list ], ")", block ;
 value_type = "int" | "bool" | "double" ;
 parameter_list = parameter, { ",", parameter } ;
 parameter = value_type, identifier ;
@@ -152,46 +149,54 @@ parameter = value_type, identifier ;
 block = "{", { statement }, "}" ;
 
 statement = local_variable_declaration
-          | assignment_statement
           | return_statement
           | if_statement
           | while_statement
           | for_statement
           | block
-          | expression_statement ;
+          | identifier, identifier_statement_suffix, ";"
+          | non_identifier_expression, ";" ;
+
+identifier_statement_suffix = assignment_operator, expression
+                            | [ call_suffix ], expression_suffix ;
+
+non_identifier_expression = ( unary_operator, unary_expression
+                            | non_identifier_primary_expression ), expression_suffix ;
+
+expression_suffix = multiplicative_suffix, additive_suffix, relational_suffix,
+    equality_suffix, logical_and_suffix, logical_or_suffix ;
 
 local_variable_declaration = local_variable_declaration_no_semi, ";" ;
 assignment = identifier, assignment_operator, expression ;
 assignment_operator = "=" | "+=" | "-=" | "*=" | "/=" ;
-assignment_statement = assignment, ";" ;
 return_statement = "return", [ expression ], ";" ;
 if_statement = "if", "(", expression, ")", block, [ "else", block ] ;
 while_statement = "while", "(", expression, ")", block ;
 for_statement = "for", "(", ( local_variable_declaration_no_semi | assignment ), ";",
     expression, ";", assignment, ")", block ;
 local_variable_declaration_no_semi = value_type, identifier, "=", expression ;
-expression_statement = expression, ";" ;
-
 expression = logical_or_expression ;
-logical_or_expression = logical_and_expression,
-    { "||", logical_and_expression } ;
-logical_and_expression = equality_expression,
-    { "&&", equality_expression } ;
-equality_expression = relational_expression,
-    { ("==" | "!="), relational_expression } ;
-relational_expression = additive_expression,
-    { ("<" | "<=" | ">" | ">="), additive_expression } ;
-additive_expression = multiplicative_expression,
-    { ("+" | "-"), multiplicative_expression } ;
-multiplicative_expression = unary_expression,
-    { ("*" | "/" | "%"), unary_expression } ;
-unary_expression = { "+" | "-" | "!" }, primary_expression ;
-primary_expression = integer_literal
-                   | double_literal
-                   | "true"
-                   | "false"
-                   | "(", expression, ")"
+logical_or_expression = logical_and_expression, logical_or_suffix ;
+logical_or_suffix = { "||", logical_and_expression } ;
+logical_and_expression = equality_expression, logical_and_suffix ;
+logical_and_suffix = { "&&", equality_expression } ;
+equality_expression = relational_expression, equality_suffix ;
+equality_suffix = { ("==" | "!="), relational_expression } ;
+relational_expression = additive_expression, relational_suffix ;
+relational_suffix = { ("<" | "<=" | ">" | ">="), additive_expression } ;
+additive_expression = multiplicative_expression, additive_suffix ;
+additive_suffix = { ("+" | "-"), multiplicative_expression } ;
+multiplicative_expression = unary_expression, multiplicative_suffix ;
+multiplicative_suffix = { ("*" | "/" | "%"), unary_expression } ;
+unary_expression = { unary_operator }, primary_expression ;
+unary_operator = "+" | "-" | "!" ;
+primary_expression = non_identifier_primary_expression
                    | identifier, [ call_suffix ] ;
+non_identifier_primary_expression = integer_literal
+                                  | double_literal
+                                  | "true"
+                                  | "false"
+                                  | "(", expression, ")" ;
 
 call_suffix = "(", [ argument_list ], ")" ;
 argument_list = expression, { ",", expression } ;

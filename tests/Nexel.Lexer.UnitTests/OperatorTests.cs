@@ -1,6 +1,6 @@
-using Nexel.Lexer;
-
 namespace Nexel.Lexer.UnitTests;
+
+using Nexel.Lexer;
 
 public sealed class OperatorTests
 {
@@ -26,7 +26,7 @@ public sealed class OperatorTests
 
     [Theory]
     [MemberData(nameof(OperatorData))]
-    public void Tokenize_Operator_ReturnsExpectedKind(string input, TokenKind expectedKind)
+    public void TokenizeOperatorReturnsExpectedKind(string input, TokenKind expectedKind)
     {
         Lexer lexer = new Lexer(input);
 
@@ -38,7 +38,7 @@ public sealed class OperatorTests
     }
 
     [Fact]
-    public void Tokenize_AdjacentLongAndShortOperators_UsesLongestMatch()
+    public void TokenizeAdjacentLongAndShortOperatorsUsesLongestMatch()
     {
         Lexer lexer = new Lexer("= == < <= > >= ! !=");
 

@@ -8,7 +8,7 @@ public sealed class SemanticAnalyzerTests
     private static readonly AstPosition Pos = new AstPosition(1, 1);
 
     [Fact]
-    public void Analyze_UnknownVariable_ThrowsSemanticExceptionWithPosition()
+    public void AnalyzeUnknownVariableThrowsSemanticExceptionWithPosition()
     {
         AstPosition errorPos = new AstPosition(7, 13);
         ProgramNode ast = MainProgram(ExprStmt(Call("print", new VariableExpression(errorPos, "missing"))));
@@ -19,7 +19,7 @@ public sealed class SemanticAnalyzerTests
     }
 
     [Fact]
-    public void Analyze_SelfReferencingInitializer_ThrowsSemanticExceptionWithPosition()
+    public void AnalyzeSelfReferencingInitializerThrowsSemanticExceptionWithPosition()
     {
         AstPosition errorPos = new AstPosition(7, 13);
         ProgramNode ast = MainProgram(
@@ -33,7 +33,7 @@ public sealed class SemanticAnalyzerTests
     }
 
     [Fact]
-    public void Analyze_VariableConflictingWithBuiltin_ThrowsSemanticExceptionWithPosition()
+    public void AnalyzeVariableConflictingWithBuiltinThrowsSemanticExceptionWithPosition()
     {
         AstPosition errorPos = new AstPosition(7, 13);
         ProgramNode ast = MainProgram(
@@ -47,7 +47,7 @@ public sealed class SemanticAnalyzerTests
     }
 
     [Fact]
-    public void Analyze_InvalidGlobalInitializer_ThrowsSemanticExceptionWithPosition()
+    public void AnalyzeInvalidGlobalInitializerThrowsSemanticExceptionWithPosition()
     {
         AstPosition errorPos = new AstPosition(7, 13);
         ProgramNode ast = new ProgramNode(
@@ -64,7 +64,7 @@ public sealed class SemanticAnalyzerTests
     }
 
     [Fact]
-    public void Analyze_MissingReturn_ThrowsSemanticExceptionWithPosition()
+    public void AnalyzeMissingReturnThrowsSemanticExceptionWithPosition()
     {
         AstPosition errorPos = new AstPosition(7, 13);
         ProgramNode ast = new ProgramNode(
@@ -81,7 +81,7 @@ public sealed class SemanticAnalyzerTests
     }
 
     [Fact]
-    public void Analyze_ShadowedVariable_ResolvesDifferentSymbols()
+    public void AnalyzeShadowedVariableResolvesDifferentSymbols()
     {
         VariableDeclaration outer = new VariableDeclaration(Pos, LangType.Int, "x", Lit(1));
         VariableDeclaration inner = new VariableDeclaration(Pos, LangType.Int, "x", Lit(2));
@@ -102,7 +102,7 @@ public sealed class SemanticAnalyzerTests
     }
 
     [Fact]
-    public void Analyze_ExpressionTypes_AreWrittenToAst()
+    public void AnalyzeExpressionTypesAreWrittenToAst()
     {
         IntegerLiteralExpression literal = Lit(2);
         BinaryExpression sum = Bin(BinaryOperator.Add, literal, Lit(3));
@@ -119,7 +119,7 @@ public sealed class SemanticAnalyzerTests
     }
 
     [Fact]
-    public void Analyze_ForwardCall_UsesDeclaredFunctionSymbol()
+    public void AnalyzeForwardCallUsesDeclaredFunctionSymbol()
     {
         CallExpression call = Call("answer");
         FunctionDeclaration main = new FunctionDeclaration(Pos, LangType.Void, "main", Array.Empty<ParameterNode>(), Block(ExprStmt(call)));
