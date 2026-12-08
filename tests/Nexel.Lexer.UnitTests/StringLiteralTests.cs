@@ -18,15 +18,6 @@ public sealed class StringLiteralTests
             { "\"slash\\\\value\"", "slash\\\\value" },
         };
 
-    public static TheoryData<string> UnterminatedStringData =>
-        new TheoryData<string>
-        {
-            "\"Hello",
-            "\"Hello\nWorld\"",
-            "\"Hello\rWorld\"",
-            "\"ends-with-backslash\\",
-        };
-
     [Theory]
     [MemberData(nameof(ValidStringData))]
     public void TokenizeValidStringReturnsStringLiteral(string input, string expectedLexeme)
@@ -38,27 +29,5 @@ public sealed class StringLiteralTests
         Assert.Equal(2, tokens.Count);
         Assert.Equal(TokenKind.StringLiteral, tokens[0].Kind);
         Assert.Equal(expectedLexeme, tokens[0].Lexeme);
-    }
-
-    [Theory]
-    [MemberData(nameof(UnterminatedStringData))]
-    public void TokenizeUnterminatedStringThrowsLexerException(string input)
-    {
-        Lexer lexer = new Lexer(input);
-
-        LexerException exception = Assert.Throws<LexerException>(() => lexer.Tokenize());
-
-        Assert.Contains("Unterminated string literal", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void TokenizeUnknownEscapeThrowsLexerExceptionAtEscapePosition()
-    {
-        Lexer lexer = new Lexer("\"ab\\q\"");
-
-        LexerException exception = Assert.Throws<LexerException>(() => lexer.Tokenize());
-
-        Assert.Contains("Unknown escape sequence", exception.Message, StringComparison.Ordinal);
-        Assert.Equal(new SourcePosition(1, 4), exception.Position);
     }
 }

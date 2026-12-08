@@ -117,29 +117,9 @@ string_literal ::= '"' (string_char | escape)* '"'
 ```ebnf
 program = { external_declaration } ;
 
-external_declaration = value_type, identifier,
-    ( function_suffix | "=", global_initializer, ";" )
+external_declaration = value_type, identifier, external_suffix
                      | "void", identifier, function_suffix ;
-
-global_initializer = global_logical_or_expression ;
-global_logical_or_expression = global_logical_and_expression,
-    { "||", global_logical_and_expression } ;
-global_logical_and_expression = global_equality_expression,
-    { "&&", global_equality_expression } ;
-global_equality_expression = global_relational_expression,
-    { ("==" | "!="), global_relational_expression } ;
-global_relational_expression = global_additive_expression,
-    { ("<" | "<=" | ">" | ">="), global_additive_expression } ;
-global_additive_expression = global_multiplicative_expression,
-    { ("+" | "-"), global_multiplicative_expression } ;
-global_multiplicative_expression = global_unary_expression,
-    { ("*" | "/" | "%"), global_unary_expression } ;
-global_unary_expression = { "+" | "-" | "!" }, global_primary_expression ;
-global_primary_expression = integer_literal
-                           | double_literal
-                           | "true"
-                           | "false"
-                           | "(", global_initializer, ")" ;
+external_suffix = function_suffix | "=", expression, ";" ;
 
 function_suffix = "(", [ parameter_list ], ")", block ;
 value_type = "int" | "bool" | "double" ;
@@ -202,7 +182,7 @@ call_suffix = "(", [ argument_list ], ")" ;
 argument_list = expression, { ",", expression } ;
 ```
 
-В глобальных инициализаторах разрешены только литералы, скобки и операции над ними. Обращения к переменным и вызовы функций запрещены.
+Глобальные инициализаторы не могут содержать обращения к переменным и вызовы функций.
 
 ### 3.2. Приоритеты операторов
 

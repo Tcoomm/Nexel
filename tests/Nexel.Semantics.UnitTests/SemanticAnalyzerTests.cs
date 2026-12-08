@@ -7,77 +7,58 @@ public sealed class SemanticAnalyzerTests
 {
     private static readonly AstPosition Pos = new AstPosition(1, 1);
 
-    [Fact]
-    public void AnalyzeUnknownVariableThrowsSemanticExceptionWithPosition()
+    public static TheoryData<ProgramNode, AstPosition> InvalidPrograms()
     {
         AstPosition errorPos = new AstPosition(7, 13);
-        ProgramNode ast = MainProgram(ExprStmt(Call("print", new VariableExpression(errorPos, "missing"))));
-
-        SemanticException exception = Assert.Throws<SemanticException>(() => SemanticAnalyzer.Analyze(ast));
-
-        Assert.Equal(errorPos, exception.Position);
-    }
-
-    [Fact]
-    public void AnalyzeSelfReferencingInitializerThrowsSemanticExceptionWithPosition()
-    {
-        AstPosition errorPos = new AstPosition(7, 13);
-        ProgramNode ast = MainProgram(
-            new VariableDeclarationStatement(
-                errorPos,
-                new VariableDeclaration(errorPos, LangType.Int, "x", Bin(BinaryOperator.Add, new VariableExpression(errorPos, "x"), Lit(1)))));
-
-        SemanticException exception = Assert.Throws<SemanticException>(() => SemanticAnalyzer.Analyze(ast));
-
-        Assert.Equal(errorPos, exception.Position);
-    }
-
-    [Fact]
-    public void AnalyzeVariableConflictingWithBuiltinThrowsSemanticExceptionWithPosition()
-    {
-        AstPosition errorPos = new AstPosition(7, 13);
-        ProgramNode ast = MainProgram(
-            new VariableDeclarationStatement(
-                errorPos,
-                new VariableDeclaration(errorPos, LangType.Int, "print", Lit(1))));
-
-        SemanticException exception = Assert.Throws<SemanticException>(() => SemanticAnalyzer.Analyze(ast));
-
-        Assert.Equal(errorPos, exception.Position);
-    }
-
-    [Fact]
-    public void AnalyzeInvalidGlobalInitializerThrowsSemanticExceptionWithPosition()
-    {
-        AstPosition errorPos = new AstPosition(7, 13);
-        ProgramNode ast = new ProgramNode(
-            Pos,
-            new Declaration[]
+        return new TheoryData<ProgramNode, AstPosition>
+        {
             {
-                new VariableDeclaration(Pos, LangType.Int, "g", new CallExpression(errorPos, "readInt", Array.Empty<Expression>())),
-                new FunctionDeclaration(Pos, LangType.Void, "main", Array.Empty<ParameterNode>(), Block()),
-            });
-
-        SemanticException exception = Assert.Throws<SemanticException>(() => SemanticAnalyzer.Analyze(ast));
-
-        Assert.Equal(errorPos, exception.Position);
+                MainProgram(ExprStmt(Call("print", new VariableExpression(errorPos, "missing")))),
+                errorPos
+            },
+            {
+                MainProgram(
+                    new VariableDeclarationStatement(
+                        errorPos,
+                        new VariableDeclaration(errorPos, LangType.Int, "x", Bin(BinaryOperator.Add, new VariableExpression(errorPos, "x"), Lit(1))))),
+                errorPos
+            },
+            {
+                MainProgram(
+                    new VariableDeclarationStatement(
+                        errorPos,
+                        new VariableDeclaration(errorPos, LangType.Int, "print", Lit(1)))),
+                errorPos
+            },
+            {
+                new ProgramNode(
+                    Pos,
+                    new Declaration[]
+                    {
+                        new VariableDeclaration(Pos, LangType.Int, "g", new CallExpression(errorPos, "readInt", Array.Empty<Expression>())),
+                        new FunctionDeclaration(Pos, LangType.Void, "main", Array.Empty<ParameterNode>(), Block()),
+                    }),
+                errorPos
+            },
+            {
+                new ProgramNode(
+                    Pos,
+                    new Declaration[]
+                    {
+                        new FunctionDeclaration(errorPos, LangType.Int, "broken", Array.Empty<ParameterNode>(), Block(ExprStmt(Call("print", Lit(1))))),
+                        new FunctionDeclaration(Pos, LangType.Void, "main", Array.Empty<ParameterNode>(), Block()),
+                    }),
+                errorPos
+            },
+        };
     }
 
-    [Fact]
-    public void AnalyzeMissingReturnThrowsSemanticExceptionWithPosition()
+    [Theory]
+    [MemberData(nameof(InvalidPrograms), DisableDiscoveryEnumeration = true)]
+    public void AnalyzeInvalidProgramThrowsSemanticExceptionWithPosition(ProgramNode ast, AstPosition expected)
     {
-        AstPosition errorPos = new AstPosition(7, 13);
-        ProgramNode ast = new ProgramNode(
-            Pos,
-            new Declaration[]
-            {
-                new FunctionDeclaration(errorPos, LangType.Int, "broken", Array.Empty<ParameterNode>(), Block(ExprStmt(Call("print", Lit(1))))),
-                new FunctionDeclaration(Pos, LangType.Void, "main", Array.Empty<ParameterNode>(), Block()),
-            });
-
         SemanticException exception = Assert.Throws<SemanticException>(() => SemanticAnalyzer.Analyze(ast));
-
-        Assert.Equal(errorPos, exception.Position);
+        Assert.Equal(expected, exception.Position);
     }
 
     [Fact]

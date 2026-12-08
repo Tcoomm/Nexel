@@ -380,3 +380,7 @@ dotnet_diagnostic.RCS1012.severity = error
 
 # Отключаем излишние правила Roslynator
 dotnet_diagnostic.RCS1123.severity = none
+
+# Exception classes contain only constructors used by the project.
+[*Exception.cs]
+dotnet_diagnostic.RCS1194.severity = none

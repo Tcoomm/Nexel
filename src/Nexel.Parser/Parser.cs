@@ -50,7 +50,7 @@ public sealed class Parser
         if (type != LangType.Void && Current.Kind == TokenKind.Assign)
         {
             Advance();
-            Expression initializer = ParseGlobalInitializer();
+            Expression initializer = ParseExpression();
             Expect(TokenKind.Semicolon);
             return new VariableDeclaration(Position(name), type, name.Lexeme, initializer);
         }
@@ -62,55 +62,34 @@ public sealed class Parser
 
     private LangType ParseFunctionReturnType()
     {
-        if (Current.Kind == TokenKind.Int)
+        if (Current.Kind == TokenKind.Void)
         {
             Advance();
-            return LangType.Int;
+            return LangType.Void;
         }
 
-        if (Current.Kind == TokenKind.Bool)
-        {
-            Advance();
-            return LangType.Bool;
-        }
-
-        if (Current.Kind == TokenKind.Double)
-        {
-            Advance();
-            return LangType.Double;
-        }
-
-        Expect(TokenKind.Void);
-        return LangType.Void;
+        return ParseValueType();
     }
 
     private LangType ParseValueType()
     {
-        if (Current.Kind == TokenKind.Int)
-        {
-            Advance();
-            return LangType.Int;
-        }
-
-        if (Current.Kind == TokenKind.Bool)
-        {
-            Advance();
-            return LangType.Bool;
-        }
-
-        if (Current.Kind == TokenKind.Double)
-        {
-            Advance();
-            return LangType.Double;
-        }
-
-        throw new ParserException(
+        LangType type = GetValueType(Current.Kind) ?? throw new ParserException(
             $"Expected type 'int', 'bool', or 'double', got {Current.Kind} '{Current.Lexeme}'",
             Current.Position);
+
+        Advance();
+        return type;
     }
 
-    private static bool IsValueTypeStart(TokenKind kind) =>
-        kind == TokenKind.Int || kind == TokenKind.Bool || kind == TokenKind.Double;
+    private static LangType? GetValueType(TokenKind kind) => kind switch
+    {
+        TokenKind.Int => LangType.Int,
+        TokenKind.Bool => LangType.Bool,
+        TokenKind.Double => LangType.Double,
+        _ => null,
+    };
+
+    private static bool IsValueTypeStart(TokenKind kind) => GetValueType(kind).HasValue;
 
     private static bool IsAssignmentOperator(TokenKind kind) =>
         kind == TokenKind.Assign
@@ -325,53 +304,48 @@ public sealed class Parser
 
     private Expression ParseExpression()
     {
-        return ParseOr(allowIdentifiers: true);
+        return ParseOr();
     }
 
-    private Expression ParseGlobalInitializer()
+    private Expression ParseOr()
     {
-        return ParseOr(allowIdentifiers: false);
-    }
-
-    private Expression ParseOr(bool allowIdentifiers)
-    {
-        Expression left = ParseAnd(allowIdentifiers);
+        Expression left = ParseAnd();
 
         while (Current.Kind == TokenKind.Or)
         {
             Token op = Current;
             Advance();
-            Expression right = ParseAnd(allowIdentifiers);
+            Expression right = ParseAnd();
             left = new BinaryExpression(Position(op), BinaryOperator.Or, left, right);
         }
 
         return left;
     }
 
-    private Expression ParseAnd(bool allowIdentifiers)
+    private Expression ParseAnd()
     {
-        Expression left = ParseEquality(allowIdentifiers);
+        Expression left = ParseEquality();
 
         while (Current.Kind == TokenKind.And)
         {
             Token op = Current;
             Advance();
-            Expression right = ParseEquality(allowIdentifiers);
+            Expression right = ParseEquality();
             left = new BinaryExpression(Position(op), BinaryOperator.And, left, right);
         }
 
         return left;
     }
 
-    private Expression ParseEquality(bool allowIdentifiers)
+    private Expression ParseEquality()
     {
-        Expression left = ParseRelational(allowIdentifiers);
+        Expression left = ParseRelational();
 
         while (Current.Kind == TokenKind.Equal || Current.Kind == TokenKind.NotEqual)
         {
             Token op = Current;
             Advance();
-            Expression right = ParseRelational(allowIdentifiers);
+            Expression right = ParseRelational();
 
             BinaryOperator kind = op.Kind == TokenKind.Equal
                 ? BinaryOperator.Equal
@@ -383,9 +357,9 @@ public sealed class Parser
         return left;
     }
 
-    private Expression ParseRelational(bool allowIdentifiers)
+    private Expression ParseRelational()
     {
-        Expression left = ParseAdditive(allowIdentifiers);
+        Expression left = ParseAdditive();
 
         while (Current.Kind == TokenKind.Less
             || Current.Kind == TokenKind.LessOrEqual
@@ -394,7 +368,7 @@ public sealed class Parser
         {
             Token op = Current;
             Advance();
-            Expression right = ParseAdditive(allowIdentifiers);
+            Expression right = ParseAdditive();
 
             BinaryOperator kind = op.Kind switch
             {
@@ -411,15 +385,15 @@ public sealed class Parser
         return left;
     }
 
-    private Expression ParseAdditive(bool allowIdentifiers)
+    private Expression ParseAdditive()
     {
-        Expression left = ParseMultiplicative(allowIdentifiers);
+        Expression left = ParseMultiplicative();
 
         while (Current.Kind == TokenKind.Plus || Current.Kind == TokenKind.Minus)
         {
             Token op = Current;
             Advance();
-            Expression right = ParseMultiplicative(allowIdentifiers);
+            Expression right = ParseMultiplicative();
 
             BinaryOperator kind = op.Kind == TokenKind.Plus
                 ? BinaryOperator.Add
@@ -431,9 +405,9 @@ public sealed class Parser
         return left;
     }
 
-    private Expression ParseMultiplicative(bool allowIdentifiers)
+    private Expression ParseMultiplicative()
     {
-        Expression left = ParseUnary(allowIdentifiers);
+        Expression left = ParseUnary();
 
         while (Current.Kind == TokenKind.Star
             || Current.Kind == TokenKind.Slash
@@ -441,7 +415,7 @@ public sealed class Parser
         {
             Token op = Current;
             Advance();
-            Expression right = ParseUnary(allowIdentifiers);
+            Expression right = ParseUnary();
 
             BinaryOperator kind = op.Kind switch
             {
@@ -457,7 +431,7 @@ public sealed class Parser
         return left;
     }
 
-    private Expression ParseUnary(bool allowIdentifiers)
+    private Expression ParseUnary()
     {
         if (Current.Kind == TokenKind.Plus
             || Current.Kind == TokenKind.Minus
@@ -465,7 +439,7 @@ public sealed class Parser
         {
             Token op = Current;
             Advance();
-            Expression operand = ParseUnary(allowIdentifiers);
+            Expression operand = ParseUnary();
 
             UnaryOperator kind = op.Kind switch
             {
@@ -478,10 +452,10 @@ public sealed class Parser
             return new UnaryExpression(Position(op), kind, operand);
         }
 
-        return ParsePrimary(allowIdentifiers);
+        return ParsePrimary();
     }
 
-    private Expression ParsePrimary(bool allowIdentifiers)
+    private Expression ParsePrimary()
     {
         Token token = Current;
 
@@ -529,20 +503,13 @@ public sealed class Parser
         if (Current.Kind == TokenKind.LeftParen)
         {
             Advance();
-            Expression expression = ParseOr(allowIdentifiers);
+            Expression expression = ParseOr();
             Expect(TokenKind.RightParen);
             return expression;
         }
 
         if (Current.Kind == TokenKind.Identifier)
         {
-            if (!allowIdentifiers)
-            {
-                throw new ParserException(
-                    "Identifiers and function calls are not allowed in global initializers",
-                    token.Position);
-            }
-
             Advance();
 
             if (Current.Kind != TokenKind.LeftParen)

@@ -28,30 +28,4 @@ public sealed class PositionAndModelTests
 
         Assert.Equal("Identifier('name') at (3, 7)", text);
     }
-
-    [Fact]
-    public void LexerExceptionMessageConstructorPreservesMessage()
-    {
-        LexerException exception = new LexerException("message");
-
-        Assert.Equal("message", exception.Message);
-    }
-
-    [Fact]
-    public void LexerExceptionInnerExceptionConstructorPreservesInnerException()
-    {
-        InvalidOperationException inner = new InvalidOperationException("inner");
-        LexerException exception = new LexerException("message", inner);
-
-        Assert.Equal("message", exception.Message);
-        Assert.Same(inner, exception.InnerException);
-    }
-
-    [Fact]
-    public void LexerExceptionDefaultConstructorCreatesException()
-    {
-        LexerException exception = new LexerException();
-
-        Assert.NotNull(exception);
-    }
 }

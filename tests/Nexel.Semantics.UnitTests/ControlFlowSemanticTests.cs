@@ -1,17 +1,15 @@
 namespace Nexel.Semantics.UnitTests;
 
-using System.Collections.Generic;
-
 using Nexel.Ast;
-using Nexel.Lexer;
 using Nexel.Semantics;
+using Nexel.TestSupport;
 
 public sealed class ControlFlowSemanticTests
 {
     [Fact]
     public void AnalyzeForVariableShadowingBindsUsesToCorrectSymbols()
     {
-        ProgramNode program = Parse("void main() { int i = 10; for (int i = 0; i < 4; i += 1) { print(i); } print(i); }");
+        ProgramNode program = ParserTestSupport.Parse("void main() { int i = 10; for (int i = 0; i < 4; i += 1) { print(i); } print(i); }");
         FunctionDeclaration main = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
         VariableDeclaration outer = Assert.IsType<VariableDeclarationStatement>(main.Body.Statements[0]).Declaration;
         ForStatement loop = Assert.IsType<ForStatement>(main.Body.Statements[1]);
@@ -34,7 +32,7 @@ public sealed class ControlFlowSemanticTests
     [Fact]
     public void AnalyzeBooleanExpressionSetsResultTypes()
     {
-        ProgramNode program = Parse("void main() { bool b = 1 < 2 && !false; }");
+        ProgramNode program = ParserTestSupport.Parse("void main() { bool b = 1 < 2 && !false; }");
         FunctionDeclaration main = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
         VariableDeclaration declaration = Assert.IsType<VariableDeclarationStatement>(Assert.Single(main.Body.Statements)).Declaration;
         BinaryExpression expression = Assert.IsType<BinaryExpression>(declaration.Initializer);
@@ -44,11 +42,5 @@ public sealed class ControlFlowSemanticTests
         Assert.Equal(LangType.Bool, expression.ResultType);
         Assert.Equal(LangType.Bool, expression.Left.ResultType);
         Assert.Equal(LangType.Bool, expression.Right.ResultType);
-    }
-
-    private static ProgramNode Parse(string source)
-    {
-        IReadOnlyList<Token> tokens = new Lexer(source).Tokenize();
-        return new global::Nexel.Parser.Parser(tokens).ParseProgram();
     }
 }

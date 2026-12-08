@@ -14,4 +14,8 @@
     <ProjectReference Include="..\..\src\Nexel.Parser\Nexel.Parser.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\TestSupport\ParserTestSupport.cs" Link="ParserTestSupport.cs" />
+  </ItemGroup>
+
 </Project>

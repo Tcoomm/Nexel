@@ -133,10 +133,7 @@ internal sealed class TypeCheckingPass : AbstractPass
 
     public override void Visit(VariableExpression node)
     {
-        if (_currentFunction is null)
-        {
-            throw new SemanticException("Variable cannot be used in a global initializer", node.Position);
-        }
+        RequireFunctionContext(node.Position);
 
         VariableSymbol symbol = ResolveVariable(node.Name, node.Position);
         node.Symbol = symbol;
@@ -213,10 +210,7 @@ internal sealed class TypeCheckingPass : AbstractPass
 
     public override void Visit(CallExpression node)
     {
-        if (_currentFunction is null)
-        {
-            throw new SemanticException("Function call is not allowed in a global initializer", node.Position);
-        }
+        RequireFunctionContext(node.Position);
 
         if (node.Name == LanguageFacts.EntryPointName)
         {
@@ -244,6 +238,14 @@ internal sealed class TypeCheckingPass : AbstractPass
         node.ResultType = function.ReturnType;
     }
 
+    private void RequireFunctionContext(AstPosition position)
+    {
+        if (_currentFunction is null)
+        {
+            throw new SemanticException("Variables and function calls are not allowed in global initializers", position);
+        }
+    }
+
     private void PushScope()
     {
         _scopes.Push(new Dictionary<string, VariableSymbol>(StringComparer.Ordinal));
@@ -251,7 +253,7 @@ internal sealed class TypeCheckingPass : AbstractPass
 
     private VariableSymbol DeclareLocal(string name, LangType type, AstPosition position)
     {
-        if (type != LangType.Int && type != LangType.Bool && type != LangType.Double)
+        if (!LanguageFacts.IsValueType(type))
         {
             throw new SemanticException("Variable or parameter must have type int, bool, or double", position);
         }

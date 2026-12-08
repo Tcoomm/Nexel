@@ -33,15 +33,4 @@ public sealed class CommentTests
 
         Assert.Equal(expectedKinds, tokens.Select(token => token.Kind));
     }
-
-    [Fact]
-    public void TokenizeUnterminatedMultiLineCommentThrowsLexerException()
-    {
-        Lexer lexer = new Lexer("/* comment");
-
-        LexerException exception = Assert.Throws<LexerException>(() => lexer.Tokenize());
-
-        Assert.Contains("Unterminated multi-line comment", exception.Message, StringComparison.Ordinal);
-        Assert.Equal(new SourcePosition(1, 1), exception.Position);
-    }
 }

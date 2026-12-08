@@ -31,7 +31,7 @@ internal sealed class DeclarationPass : AbstractPass
     {
         EnsureNameAvailable(node.Name, node.Position);
 
-        if (node.Type != LangType.Int && node.Type != LangType.Bool && node.Type != LangType.Double)
+        if (!LanguageFacts.IsValueType(node.Type))
         {
             throw new SemanticException("Global variable must have type int, bool, or double", node.Position);
         }
@@ -45,10 +45,7 @@ internal sealed class DeclarationPass : AbstractPass
     {
         EnsureNameAvailable(node.Name, node.Position);
 
-        if (node.ReturnType != LangType.Int
-            && node.ReturnType != LangType.Bool
-            && node.ReturnType != LangType.Double
-            && node.ReturnType != LangType.Void)
+        if (node.ReturnType != LangType.Void && !LanguageFacts.IsValueType(node.ReturnType))
         {
             throw new SemanticException("Invalid function return type", node.Position);
         }

@@ -1,6 +1,6 @@
 namespace Nexel.AcceptanceTests;
 
-public sealed class ControlFlowTests
+public static class ControlFlowTests
 {
     private const string FactorialSource = """
         int factorial(int n) {
@@ -120,123 +120,70 @@ public sealed class ControlFlowTests
         }
         """;
 
-    public static TheoryData<string, string> FactorialData =>
-        new TheoryData<string, string>
+    public static TheoryData<string, string, string> Programs =>
+        new TheoryData<string, string, string>
         {
-            { "0\n", "1\n" },
-            { "5\n", "120\n" },
-        };
-
-    public static TheoryData<string, string> IsPrimeData =>
-        new TheoryData<string, string>
-        {
-            { "1\n", "0\n" },
-            { "2\n", "1\n" },
-            { "9\n", "0\n" },
-            { "17\n", "1\n" },
-        };
-
-    public static TheoryData<string, string> MutualRecursionData =>
-        new TheoryData<string, string>
-        {
-            { "4\n", "1\n" },
-            { "5\n", "0\n" },
-        };
-
-    public static TheoryData<string, string> ShortCircuitEvaluateData =>
-        new TheoryData<string, string>
-        {
-            { "1\n2\n", "1\n" },
-            { "1\n-1\n", "0\n" },
-            { "-1\n2\n", "0\n" },
-        };
-
-    [Theory]
-    [MemberData(nameof(FactorialData))]
-    public void FactorialComputesCorrectly(string input, string expected)
-    {
-        Assert.Equal(expected, InterpreterTestRunner.Run(FactorialSource, input));
-    }
-
-    [Theory]
-    [MemberData(nameof(IsPrimeData))]
-    public void IsPrimeComputesCorrectly(string input, string expected)
-    {
-        Assert.Equal(expected, InterpreterTestRunner.Run(IsPrimeSource, input));
-    }
-
-    [Fact]
-    public void WhileLoopSumOneToFiveReturns15()
-    {
-        Assert.Equal("15\n", InterpreterTestRunner.Run(WhileLoopSource));
-    }
-
-    [Theory]
-    [MemberData(nameof(MutualRecursionData))]
-    public void MutualRecursionEvenOdd(string input, string expected)
-    {
-        Assert.Equal(expected, InterpreterTestRunner.Run(MutualRecursionSource, input));
-    }
-
-    [Fact]
-    public void ShortCircuitSkipsRightOperandDoesNotReadInput()
-    {
-        Assert.Equal("1\n", InterpreterTestRunner.Run(ShortCircuitSkipSource));
-    }
-
-    [Theory]
-    [MemberData(nameof(ShortCircuitEvaluateData))]
-    public void ShortCircuitEvaluatesRightOperandWhenNeeded(string input, string expected)
-    {
-        Assert.Equal(expected, InterpreterTestRunner.Run(ShortCircuitEvaluateSource, input));
-    }
-
-    [Fact]
-    public void VoidFunctionIfFalseWithReturnDoesNotFallThrough()
-    {
-        Assert.Equal("1\n", InterpreterTestRunner.Run(VoidFunctionIfFalseSource));
-    }
-
-    [Fact]
-    public void VoidFunctionIfElseBothReturnDoesNotFallThrough()
-    {
-        Assert.Equal("1\n", InterpreterTestRunner.Run(VoidFunctionIfElseBothReturnSource));
-    }
-
-    [Fact]
-    public void VoidFunctionEndsWithConditionalReturnDoesNotEnterNextFunction()
-    {
-        string source = """
-            void f() {
-                if (false) {
-                    return;
+            {
+                WhileLoopSource,
+                "",
+                "15\n"
+            },
+            {
+                ShortCircuitSkipSource,
+                "",
+                "1\n"
+            },
+            {
+                VoidFunctionIfFalseSource,
+                "",
+                "1\n"
+            },
+            {
+                VoidFunctionIfElseBothReturnSource,
+                "",
+                "1\n"
+            },
+            {
+                """
+                void f() {
+                    if (false) {
+                        return;
+                    }
                 }
-            }
 
-            void g() {
-                print(99);
-            }
-
-            void main() {
-                f();
-                print(1);
-            }
-            """;
-
-        Assert.Equal("1\n", InterpreterTestRunner.Run(source));
-    }
-
-    [Fact]
-    public void MainEndsWithConditionalReturnCompletesNormally()
-    {
-        string source = """
-            void main() {
-                if (false) {
-                    return;
+                void g() {
+                    print(99);
                 }
-            }
-            """;
 
-        Assert.Equal("", InterpreterTestRunner.Run(source));
-    }
+                void main() {
+                    f();
+                    print(1);
+                }
+                """,
+                "",
+                "1\n"
+            },
+            {
+                """
+                void main() {
+                    if (false) {
+                        return;
+                    }
+                }
+                """,
+                "",
+                ""
+            },
+            { FactorialSource, "0\n", "1\n" },
+            { FactorialSource, "5\n", "120\n" },
+            { IsPrimeSource, "1\n", "0\n" },
+            { IsPrimeSource, "2\n", "1\n" },
+            { IsPrimeSource, "9\n", "0\n" },
+            { IsPrimeSource, "17\n", "1\n" },
+            { MutualRecursionSource, "4\n", "1\n" },
+            { MutualRecursionSource, "5\n", "0\n" },
+            { ShortCircuitEvaluateSource, "1\n2\n", "1\n" },
+            { ShortCircuitEvaluateSource, "1\n-1\n", "0\n" },
+            { ShortCircuitEvaluateSource, "-1\n2\n", "0\n" },
+        };
 }

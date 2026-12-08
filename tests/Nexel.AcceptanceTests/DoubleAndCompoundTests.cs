@@ -1,9 +1,6 @@
 namespace Nexel.AcceptanceTests;
 
-using Nexel.Semantics;
-using Nexel.Vm;
-
-public sealed class DoubleAndCompoundTests
+public static class DoubleAndCompoundTests
 {
     public static TheoryData<string, string, string> Programs =>
         new TheoryData<string, string, string>
@@ -145,29 +142,4 @@ public sealed class DoubleAndCompoundTests
             { "void main() { printDouble(readDouble()); }", "NaN\n" },
             { "void main() { printDouble(readDouble()); }", "Infinity\n" },
         };
-
-    [Theory]
-    [MemberData(nameof(Programs))]
-    public void ExecuteValidProgramReturnsExpectedOutput(
-        string source, string input, string expected)
-    {
-        Assert.Equal(expected, InterpreterTestRunner.Run(source, input));
-    }
-
-    [Theory]
-    [MemberData(nameof(InvalidPrograms))]
-    public void ExecuteInvalidProgramThrowsSemanticException(string source)
-    {
-        Assert.Throws<SemanticException>(
-            () => InterpreterTestRunner.Run(source));
-    }
-
-    [Theory]
-    [MemberData(nameof(RuntimeErrors))]
-    public void ExecuteInvalidValueThrowsVmException(
-        string source, string input)
-    {
-        Assert.Throws<VmException>(
-            () => InterpreterTestRunner.Run(source, input));
-    }
 }

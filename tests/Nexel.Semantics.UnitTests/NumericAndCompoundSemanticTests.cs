@@ -1,16 +1,17 @@
 namespace Nexel.Semantics.UnitTests;
 
-using System.Collections.Generic;
-
 using Nexel.Ast;
-using Nexel.Lexer;
 using Nexel.Semantics;
+using Nexel.TestSupport;
 
 public sealed class NumericAndCompoundSemanticTests
 {
     public static TheoryData<string> InvalidNumericAndCompoundPrograms =>
         new TheoryData<string>
         {
+            { "int value = readInt(); void main() { }" },
+            { "int value = 1; int next = value + 2; void main() { }" },
+            { "int value = (3 + abs(1)); void main() { }" },
             "void main() { double x = 1; }",
             "void main() { int x = 1.5; }",
             "void main() { double x = 1.5 + 2; }",
@@ -54,21 +55,27 @@ public sealed class NumericAndCompoundSemanticTests
             }
             """;
 
-        ProgramNode program = Parse(source);
+        ProgramNode program = ParserTestSupport.Parse(source);
         SemanticAnalyzer.Analyze(program);
+
+        VariableDeclaration global = Assert.IsType<VariableDeclaration>(program.Declarations[0]);
+        FunctionDeclaration calc = Assert.IsType<FunctionDeclaration>(program.Declarations[1]);
+        VariableDeclarationStatement local = Assert.IsType<VariableDeclarationStatement>(calc.Body.Statements[0]);
+        AssignmentStatement assignment = Assert.IsType<AssignmentStatement>(calc.Body.Statements[1]);
+        ReturnStatement result = Assert.IsType<ReturnStatement>(calc.Body.Statements[^1]);
+
+        Assert.Equal(LangType.Double, global.Initializer.ResultType);
+        Assert.NotNull(local.Declaration.Symbol);
+        Assert.Same(local.Declaration.Symbol, assignment.Symbol);
+        Assert.NotNull(result.Value);
+        Assert.Equal(LangType.Double, result.Value!.ResultType);
     }
 
     [Theory]
     [MemberData(nameof(InvalidNumericAndCompoundPrograms))]
     public void AnalyzeInvalidNumericOrCompoundProgramThrowsSemanticException(string source)
     {
-        ProgramNode program = Parse(source);
+        ProgramNode program = ParserTestSupport.Parse(source);
         Assert.Throws<SemanticException>(() => SemanticAnalyzer.Analyze(program));
-    }
-
-    private static ProgramNode Parse(string source)
-    {
-        IReadOnlyList<Token> tokens = new Lexer(source).Tokenize();
-        return new global::Nexel.Parser.Parser(tokens).ParseProgram();
     }
 }

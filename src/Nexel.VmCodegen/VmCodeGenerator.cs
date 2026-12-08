@@ -176,24 +176,13 @@ public sealed class VmCodeGenerator : IAstVisitor
 
     public void Visit(WhileStatement node)
     {
-        int begin = _instructions.Count;
-        node.Condition.Accept(this);
-        int jumpToEnd = EmitJump(OpCode.JumpIfFalse);
-        node.Body.Accept(this);
-        Emit(new Instruction(OpCode.Jump, begin));
-        PatchJump(jumpToEnd, _instructions.Count);
+        EmitLoop(node.Condition, node.Body, null);
     }
 
     public void Visit(ForStatement node)
     {
         node.Initializer.Accept(this);
-        int begin = _instructions.Count;
-        node.Condition.Accept(this);
-        int jumpToEnd = EmitJump(OpCode.JumpIfFalse);
-        node.Body.Accept(this);
-        node.Step.Accept(this);
-        Emit(new Instruction(OpCode.Jump, begin));
-        PatchJump(jumpToEnd, _instructions.Count);
+        EmitLoop(node.Condition, node.Body, node.Step);
     }
 
     public void Visit(IntegerLiteralExpression node)
@@ -250,13 +239,13 @@ public sealed class VmCodeGenerator : IAstVisitor
     {
         if (node.Operator == BinaryOperator.And)
         {
-            EmitShortCircuitAnd(node);
+            EmitShortCircuit(node, OpCode.JumpIfFalse, 0);
             return;
         }
 
         if (node.Operator == BinaryOperator.Or)
         {
-            EmitShortCircuitOr(node);
+            EmitShortCircuit(node, OpCode.JumpIfTrue, 1);
             return;
         }
 
@@ -310,27 +299,26 @@ public sealed class VmCodeGenerator : IAstVisitor
         }
     }
 
-    private void EmitShortCircuitAnd(BinaryExpression node)
+    private void EmitLoop(Expression condition, BlockStatement body, AssignmentStatement? step)
     {
-        node.Left.Accept(this);
-        int jumpIfFalse = EmitJump(OpCode.JumpIfFalse);
-        node.Right.Accept(this);
-        int jumpToEnd = EmitJump(OpCode.Jump);
-
-        PatchJump(jumpIfFalse, _instructions.Count);
-        Emit(new Instruction(OpCode.PushBool, 0));
+        int begin = _instructions.Count;
+        condition.Accept(this);
+        int jumpToEnd = EmitJump(OpCode.JumpIfFalse);
+        body.Accept(this);
+        step?.Accept(this);
+        Emit(new Instruction(OpCode.Jump, begin));
         PatchJump(jumpToEnd, _instructions.Count);
     }
 
-    private void EmitShortCircuitOr(BinaryExpression node)
+    private void EmitShortCircuit(BinaryExpression node, OpCode conditionalJump, int fallback)
     {
         node.Left.Accept(this);
-        int jumpIfTrue = EmitJump(OpCode.JumpIfTrue);
+        int jump = EmitJump(conditionalJump);
         node.Right.Accept(this);
         int jumpToEnd = EmitJump(OpCode.Jump);
 
-        PatchJump(jumpIfTrue, _instructions.Count);
-        Emit(new Instruction(OpCode.PushBool, 1));
+        PatchJump(jump, _instructions.Count);
+        Emit(new Instruction(OpCode.PushBool, fallback));
         PatchJump(jumpToEnd, _instructions.Count);
     }
 

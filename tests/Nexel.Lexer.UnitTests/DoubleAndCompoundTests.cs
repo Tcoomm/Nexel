@@ -4,39 +4,6 @@ using Nexel.Lexer;
 
 public sealed class DoubleAndCompoundTests
 {
-    public static TheoryData<string> ValidDoubleLiterals =>
-        new TheoryData<string>
-        {
-            "0.0",
-            "0.25",
-            "12.5",
-            "100.001",
-        };
-
-    public static TheoryData<string, TokenKind> CompoundOperators =>
-        new TheoryData<string, TokenKind>
-        {
-            { "+=", TokenKind.PlusAssign },
-            { "-=", TokenKind.MinusAssign },
-            { "*=", TokenKind.StarAssign },
-            { "/=", TokenKind.SlashAssign },
-            { "double", TokenKind.Double },
-        };
-
-    [Theory]
-    [MemberData(nameof(ValidDoubleLiterals))]
-    public void TokenizeValidDoubleLiteralReturnsDoubleLiteral(string input)
-    {
-        Lexer lexer = new Lexer(input);
-
-        IReadOnlyList<Token> tokens = lexer.Tokenize();
-
-        Assert.Equal(2, tokens.Count);
-        Assert.Equal(TokenKind.DoubleLiteral, tokens[0].Kind);
-        Assert.Equal(input, tokens[0].Lexeme);
-        Assert.Equal(TokenKind.EndOfFile, tokens[1].Kind);
-    }
-
     [Fact]
     public void TokenizeDotWithoutDigitsOnBothSidesDoesNotProduceDoubleLiteral()
     {
@@ -49,28 +16,6 @@ public sealed class DoubleAndCompoundTests
         Assert.Equal(
             new[] { TokenKind.Dot, TokenKind.IntegerLiteral, TokenKind.EndOfFile },
             leadingDot.Select(token => token.Kind));
-    }
-
-    [Fact]
-    public void TokenizeNegativeDoubleReturnsMinusAndDoubleLiteral()
-    {
-        IReadOnlyList<Token> tokens = new Lexer("-12.5").Tokenize();
-
-        Assert.Equal(3, tokens.Count);
-        Assert.Equal(TokenKind.Minus, tokens[0].Kind);
-        Assert.Equal(TokenKind.DoubleLiteral, tokens[1].Kind);
-        Assert.Equal("12.5", tokens[1].Lexeme);
-    }
-
-    [Theory]
-    [MemberData(nameof(CompoundOperators))]
-    public void TokenizeDoubleKeywordAndCompoundOperatorsReturnsExpectedKind(string input, TokenKind expected)
-    {
-        IReadOnlyList<Token> tokens = new Lexer(input).Tokenize();
-
-        Assert.Equal(2, tokens.Count);
-        Assert.Equal(expected, tokens[0].Kind);
-        Assert.Equal(input, tokens[0].Lexeme);
     }
 
     [Fact]

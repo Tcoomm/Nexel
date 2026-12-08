@@ -1,17 +1,14 @@
 namespace Nexel.Parser.UnitTests;
 
-using System.Collections.Generic;
-
 using Nexel.Ast;
-using Nexel.Lexer;
-using Nexel.Parser;
+using Nexel.TestSupport;
 
 public sealed class ParserTests
 {
     [Fact]
     public void ParseEmptyMain()
     {
-        ProgramNode program = Parse("void main() { }");
+        ProgramNode program = ParserTestSupport.Parse("void main() { }");
         FunctionDeclaration main = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
 
         Assert.Equal(new AstPosition(1, 1), program.Position);
@@ -22,11 +19,42 @@ public sealed class ParserTests
         Assert.Empty(main.Body.Statements);
     }
 
-    [Fact]
-    public void ParsePrintNumber()
+    public static TheoryData<string, int> IntegerLiterals()
     {
-        IntegerLiteralExpression number = Assert.IsType<IntegerLiteralExpression>(PrintArgument("print(5);"));
-        Assert.Equal(5, number.Value);
+        return new TheoryData<string, int>
+        {
+            { "print(5);", 5 },
+            { "print(2147483647);", int.MaxValue },
+        };
+    }
+
+    public static TheoryData<string, string> EmptyCalls()
+    {
+        return new TheoryData<string, string>
+        {
+            { "print();", "print" },
+            { "notify();", "notify" },
+        };
+    }
+
+    [Theory]
+    [MemberData(nameof(IntegerLiterals))]
+    public void ParseIntegerLiteralPreservesValue(string source, int expected)
+    {
+        IntegerLiteralExpression number = Assert.IsType<IntegerLiteralExpression>(ParserAssertions.PrintArgument(source));
+        Assert.Equal(expected, number.Value);
+    }
+
+    [Theory]
+    [MemberData(nameof(EmptyCalls))]
+    public void ParseEmptyCallAsExpressionStatement(string source, string expected)
+    {
+        FunctionDeclaration main = ParserAssertions.ParseMain(source);
+        ExpressionStatement statement = Assert.IsType<ExpressionStatement>(Assert.Single(main.Body.Statements));
+        CallExpression call = Assert.IsType<CallExpression>(statement.Expression);
+
+        Assert.Equal(expected, call.Name);
+        Assert.Empty(call.Arguments);
     }
 
     public static TheoryData<string, BinaryOperator, int, int> ParseBinaryOperatorCases()
@@ -45,7 +73,7 @@ public sealed class ParserTests
     [MemberData(nameof(ParseBinaryOperatorCases))]
     public void ParseBinaryOperator(string source, BinaryOperator op, int left, int right)
     {
-        BinaryExpression expression = Assert.IsType<BinaryExpression>(PrintArgument(source));
+        BinaryExpression expression = Assert.IsType<BinaryExpression>(ParserAssertions.PrintArgument(source));
         Assert.Equal(op, expression.Operator);
         Assert.Equal(left, Assert.IsType<IntegerLiteralExpression>(expression.Left).Value);
         Assert.Equal(right, Assert.IsType<IntegerLiteralExpression>(expression.Right).Value);
@@ -54,7 +82,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseUnaryOperatorsNestFromRight()
     {
-        UnaryExpression minus = Assert.IsType<UnaryExpression>(PrintArgument("print(-+-1);"));
+        UnaryExpression minus = Assert.IsType<UnaryExpression>(ParserAssertions.PrintArgument("print(-+-1);"));
         UnaryExpression plus = Assert.IsType<UnaryExpression>(minus.Operand);
         UnaryExpression innerMinus = Assert.IsType<UnaryExpression>(plus.Operand);
 
@@ -67,7 +95,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseReadIntAsCallExpression()
     {
-        CallExpression call = Assert.IsType<CallExpression>(PrintArgument("print(readInt());"));
+        CallExpression call = Assert.IsType<CallExpression>(ParserAssertions.PrintArgument("print(readInt());"));
         Assert.Equal("readInt", call.Name);
         Assert.Empty(call.Arguments);
     }
@@ -75,7 +103,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseReadIntPlusOne()
     {
-        BinaryExpression add = Assert.IsType<BinaryExpression>(PrintArgument("print(readInt() + 1);"));
+        BinaryExpression add = Assert.IsType<BinaryExpression>(ParserAssertions.PrintArgument("print(readInt() + 1);"));
         Assert.Equal(BinaryOperator.Add, add.Operator);
         Assert.Equal("readInt", Assert.IsType<CallExpression>(add.Left).Name);
         Assert.Equal(1, Assert.IsType<IntegerLiteralExpression>(add.Right).Value);
@@ -84,7 +112,7 @@ public sealed class ParserTests
     [Fact]
     public void ParsePrecedenceMulBeforeAdd()
     {
-        BinaryExpression add = Assert.IsType<BinaryExpression>(PrintArgument("print(10 + 2 * 5);"));
+        BinaryExpression add = Assert.IsType<BinaryExpression>(ParserAssertions.PrintArgument("print(10 + 2 * 5);"));
         BinaryExpression multiply = Assert.IsType<BinaryExpression>(add.Right);
 
         Assert.Equal(BinaryOperator.Add, add.Operator);
@@ -97,7 +125,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseParenthesesOverridePrecedence()
     {
-        BinaryExpression multiply = Assert.IsType<BinaryExpression>(PrintArgument("print((10 + 2) * 5);"));
+        BinaryExpression multiply = Assert.IsType<BinaryExpression>(ParserAssertions.PrintArgument("print((10 + 2) * 5);"));
         BinaryExpression add = Assert.IsType<BinaryExpression>(multiply.Left);
 
         Assert.Equal(BinaryOperator.Multiply, multiply.Operator);
@@ -108,7 +136,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseSubtractionIsLeftAssociative()
     {
-        BinaryExpression outer = Assert.IsType<BinaryExpression>(PrintArgument("print(10 - 3 - 2);"));
+        BinaryExpression outer = Assert.IsType<BinaryExpression>(ParserAssertions.PrintArgument("print(10 - 3 - 2);"));
         BinaryExpression inner = Assert.IsType<BinaryExpression>(outer.Left);
 
         Assert.Equal(BinaryOperator.Subtract, outer.Operator);
@@ -121,7 +149,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseExpressionStatement()
     {
-        FunctionDeclaration main = ParseMain("7 + 3;");
+        FunctionDeclaration main = ParserAssertions.ParseMain("7 + 3;");
         ExpressionStatement statement = Assert.IsType<ExpressionStatement>(Assert.Single(main.Body.Statements));
 
         Assert.IsType<BinaryExpression>(statement.Expression);
@@ -130,7 +158,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseMultipleStatementsPreservesOrder()
     {
-        FunctionDeclaration main = ParseMain("print(1); print(2);");
+        FunctionDeclaration main = ParserAssertions.ParseMain("print(1); print(2);");
 
         Assert.Equal(2, main.Body.Statements.Count);
         ExpressionStatement first = Assert.IsType<ExpressionStatement>(main.Body.Statements[0]);
@@ -145,7 +173,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseCallArgumentsPreserveOrder()
     {
-        CallExpression call = Assert.IsType<CallExpression>(PrintArgument("print(sum(1, 2 + 3));"));
+        CallExpression call = Assert.IsType<CallExpression>(ParserAssertions.PrintArgument("print(sum(1, 2 + 3));"));
         Assert.Equal("sum", call.Name);
         Assert.Equal(2, call.Arguments.Count);
         Assert.Equal(1, Assert.IsType<IntegerLiteralExpression>(call.Arguments[0]).Value);
@@ -155,25 +183,14 @@ public sealed class ParserTests
     [Fact]
     public void ParseIdentifierWithoutCallSuffixAsVariable()
     {
-        VariableExpression variable = Assert.IsType<VariableExpression>(PrintArgument("print(x);"));
+        VariableExpression variable = Assert.IsType<VariableExpression>(ParserAssertions.PrintArgument("print(x);"));
         Assert.Equal("x", variable.Name);
-    }
-
-    [Fact]
-    public void ParseEmptyCallIsSyntacticallyValid()
-    {
-        FunctionDeclaration main = ParseMain("print();");
-        ExpressionStatement statement = Assert.IsType<ExpressionStatement>(Assert.Single(main.Body.Statements));
-        CallExpression call = Assert.IsType<CallExpression>(statement.Expression);
-
-        Assert.Equal("print", call.Name);
-        Assert.Empty(call.Arguments);
     }
 
     [Fact]
     public void ParseNodesContainSourcePositions()
     {
-        ProgramNode program = Parse("void main() {\n    print(1 + 2);\n}");
+        ProgramNode program = ParserTestSupport.Parse("void main() {\n    print(1 + 2);\n}");
         FunctionDeclaration main = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
         ExpressionStatement statement = Assert.IsType<ExpressionStatement>(Assert.Single(main.Body.Statements));
         CallExpression call = Assert.IsType<CallExpression>(statement.Expression);
@@ -187,17 +204,10 @@ public sealed class ParserTests
     }
 
     [Fact]
-    public void ParseMaxIntegerLiteral()
-    {
-        IntegerLiteralExpression number = Assert.IsType<IntegerLiteralExpression>(PrintArgument("print(2147483647);"));
-        Assert.Equal(int.MaxValue, number.Value);
-    }
-
-    [Fact]
     public void ParseIntegerLiteralOutOfRangeThrowsWithPosition()
     {
         ParserException ex = Assert.Throws<ParserException>(
-            () => Parse("void main() { print(2147483648); }"));
+            () => ParserTestSupport.Parse("void main() { print(2147483648); }"));
 
         Assert.Equal(1, ex.Position.Line);
         Assert.Contains("out of range", ex.Message);
@@ -207,28 +217,18 @@ public sealed class ParserTests
     public void ParseMissingSemicolonThrowsWithPosition()
     {
         ParserException ex = Assert.Throws<ParserException>(
-            () => Parse("void main() { print(1) }"));
+            () => ParserTestSupport.Parse("void main() { print(1) }"));
 
         Assert.Equal(1, ex.Position.Line);
         Assert.True(ex.Position.Column > 0);
-    }
-
-    [Fact]
-    public void ParseMissingClosingBraceThrows()
-    {
-        Assert.Throws<ParserException>(() => Parse("void main() { print(1);"));
-    }
-
-    [Fact]
-    public void ParseRequiresEndOfFile()
-    {
-        Assert.Throws<ParserException>(() => Parse("void main() { } trailing"));
     }
 
     public static TheoryData<string> InvalidPrograms()
     {
         return new TheoryData<string>
         {
+            "void main() { print(1);",
+            "void main() { } trailing",
             "void main() { print(,); }",
             "void main() { print(1,); }",
             "void main() { print(1 + ); }",
@@ -243,15 +243,18 @@ public sealed class ParserTests
 
     [Theory]
     [MemberData(nameof(InvalidPrograms))]
+    [MemberData(nameof(ParseMalformedVariablesFunctionsOrBlocksThrowsCases))]
+    [MemberData(nameof(ControlFlowParserTests.InvalidControlFlowSyntax), MemberType = typeof(ControlFlowParserTests))]
+    [MemberData(nameof(DoubleAndCompoundParserTests.InvalidNumericAndCompoundSyntax), MemberType = typeof(DoubleAndCompoundParserTests))]
     public void ParseInvalidProgramsThrows(string source)
     {
-        Assert.Throws<ParserException>(() => Parse(source));
+        Assert.Throws<ParserException>(() => ParserTestSupport.Parse(source));
     }
 
     [Fact]
     public void ParseEmptySourceProducesEmptyProgram()
     {
-        ProgramNode program = Parse(string.Empty);
+        ProgramNode program = ParserTestSupport.Parse(string.Empty);
 
         Assert.Empty(program.Declarations);
         Assert.Equal(new AstPosition(1, 1), program.Position);
@@ -260,7 +263,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseGlobalVariableWithArithmeticInitializer()
     {
-        ProgramNode program = Parse("int value = (2 + 3) * -4; void main() { }");
+        ProgramNode program = ParserTestSupport.Parse("int value = (2 + 3) * -4; void main() { }");
         VariableDeclaration variable = Assert.IsType<VariableDeclaration>(program.Declarations[0]);
         BinaryExpression multiply = Assert.IsType<BinaryExpression>(variable.Initializer);
         BinaryExpression add = Assert.IsType<BinaryExpression>(multiply.Left);
@@ -280,7 +283,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseDeclarationsPreserveSourceOrder()
     {
-        ProgramNode program = Parse("int first = 1; void main() { } int second = 2;");
+        ProgramNode program = ParserTestSupport.Parse("int first = 1; void main() { } int second = 2;");
 
         Assert.Equal(3, program.Declarations.Count);
         Assert.Equal("first", Assert.IsType<VariableDeclaration>(program.Declarations[0]).Name);
@@ -291,7 +294,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseFunctionParametersAndReturnExpression()
     {
-        ProgramNode program = Parse("int sum(int left, int right) { return left + right; }");
+        ProgramNode program = ParserTestSupport.Parse("int sum(int left, int right) { return left + right; }");
         FunctionDeclaration function = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
         ReturnStatement statement = Assert.IsType<ReturnStatement>(Assert.Single(function.Body.Statements));
         BinaryExpression result = Assert.IsType<BinaryExpression>(statement.Value);
@@ -309,7 +312,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseVoidFunctionWithEmptyReturn()
     {
-        ProgramNode program = Parse("void notify() { return; }");
+        ProgramNode program = ParserTestSupport.Parse("void notify() { return; }");
         FunctionDeclaration function = Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
         ReturnStatement statement = Assert.IsType<ReturnStatement>(Assert.Single(function.Body.Statements));
 
@@ -321,7 +324,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseFunctionBeforeAndAfterMain()
     {
-        ProgramNode program = Parse("int one() { return 1; } void main() { } int two() { return 2; }");
+        ProgramNode program = ParserTestSupport.Parse("int one() { return 1; } void main() { } int two() { return 2; }");
 
         Assert.Equal(3, program.Declarations.Count);
         Assert.Equal("one", Assert.IsType<FunctionDeclaration>(program.Declarations[0]).Name);
@@ -332,7 +335,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseLocalDeclarationAndAssignment()
     {
-        FunctionDeclaration main = ParseMain("int value = readInt(); value = value + 1; print(value);");
+        FunctionDeclaration main = ParserAssertions.ParseMain("int value = readInt(); value = value + 1; print(value);");
         VariableDeclarationStatement declaration =
             Assert.IsType<VariableDeclarationStatement>(main.Body.Statements[0]);
         AssignmentStatement assignment = Assert.IsType<AssignmentStatement>(main.Body.Statements[1]);
@@ -351,7 +354,7 @@ public sealed class ParserTests
     [Fact]
     public void ParseNestedBlocksWithShadowedVariable()
     {
-        FunctionDeclaration main = ParseMain("int x = 1; { int x = 2; print(x); } print(x);");
+        FunctionDeclaration main = ParserAssertions.ParseMain("int x = 1; { int x = 2; print(x); } print(x);");
         BlockStatement nested = Assert.IsType<BlockStatement>(main.Body.Statements[1]);
         VariableDeclarationStatement inner =
             Assert.IsType<VariableDeclarationStatement>(nested.Statements[0]);
@@ -365,20 +368,9 @@ public sealed class ParserTests
     }
 
     [Fact]
-    public void ParseStandaloneCallAsExpressionStatement()
-    {
-        ExpressionStatement statement =
-            Assert.IsType<ExpressionStatement>(Assert.Single(ParseMain("notify();").Body.Statements));
-        CallExpression call = Assert.IsType<CallExpression>(statement.Expression);
-
-        Assert.Equal("notify", call.Name);
-        Assert.Empty(call.Arguments);
-    }
-
-    [Fact]
     public void ParseReturnInNestedBlock()
     {
-        FunctionDeclaration main = ParseMain("{ return 7; }");
+        FunctionDeclaration main = ParserAssertions.ParseMain("{ return 7; }");
         BlockStatement block = Assert.IsType<BlockStatement>(Assert.Single(main.Body.Statements));
         ReturnStatement statement = Assert.IsType<ReturnStatement>(Assert.Single(block.Statements));
 
@@ -389,7 +381,7 @@ public sealed class ParserTests
     public void ParsePositionsOfDeclarationsAndReturn()
     {
         string source = "int count = 1;\nint sum(int value) {\n    return value + 2;\n}";
-        ProgramNode program = Parse(source);
+        ProgramNode program = ParserTestSupport.Parse(source);
         VariableDeclaration global = Assert.IsType<VariableDeclaration>(program.Declarations[0]);
         FunctionDeclaration function = Assert.IsType<FunctionDeclaration>(program.Declarations[1]);
         ReturnStatement result = Assert.IsType<ReturnStatement>(Assert.Single(function.Body.Statements));
@@ -401,23 +393,6 @@ public sealed class ParserTests
         Assert.Equal(new AstPosition(2, 13), function.Parameters[0].Position);
         Assert.Equal(new AstPosition(3, 5), result.Position);
         Assert.Equal(new AstPosition(3, 18), add.Position);
-    }
-
-    public static TheoryData<string> ParseGlobalInitializerCannotUseNamesOrCallsCases()
-    {
-        return new TheoryData<string>
-        {
-            { "int value = readInt(); void main() { }" },
-            { "int value = 1; int next = value + 2; void main() { }" },
-            { "int value = (3 + abs(1)); void main() { }" },
-        };
-    }
-
-    [Theory]
-    [MemberData(nameof(ParseGlobalInitializerCannotUseNamesOrCallsCases))]
-    public void ParseGlobalInitializerCannotUseNamesOrCalls(string source)
-    {
-        Assert.Throws<ParserException>(() => Parse(source));
     }
 
     public static TheoryData<string> ParseMalformedVariablesFunctionsOrBlocksThrowsCases()
@@ -440,17 +415,10 @@ public sealed class ParserTests
         };
     }
 
-    [Theory]
-    [MemberData(nameof(ParseMalformedVariablesFunctionsOrBlocksThrowsCases))]
-    public void ParseMalformedVariablesFunctionsOrBlocksThrows(string source)
-    {
-        Assert.Throws<ParserException>(() => Parse(source));
-    }
-
     [Fact]
     public void ParseDuplicateFunctionsWithoutSemanticValidation()
     {
-        ProgramNode program = Parse("void main() { } void main() { }");
+        ProgramNode program = ParserTestSupport.Parse("void main() { } void main() { }");
 
         Assert.Equal(2, program.Declarations.Count);
     }
@@ -458,31 +426,9 @@ public sealed class ParserTests
     [Fact]
     public void ParseUnknownFunctionWithoutSemanticValidation()
     {
-        FunctionDeclaration main = ParseMain("missing(1);");
+        FunctionDeclaration main = ParserAssertions.ParseMain("missing(1);");
         ExpressionStatement statement = Assert.IsType<ExpressionStatement>(Assert.Single(main.Body.Statements));
 
         Assert.Equal("missing", Assert.IsType<CallExpression>(statement.Expression).Name);
-    }
-
-    private static ProgramNode Parse(string source)
-    {
-        IReadOnlyList<Token> tokens = new Lexer(source).Tokenize();
-        return new global::Nexel.Parser.Parser(tokens).ParseProgram();
-    }
-
-    private static FunctionDeclaration ParseMain(string body)
-    {
-        ProgramNode program = Parse("void main() { " + body + " }");
-        return Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
-    }
-
-    private static Expression PrintArgument(string body)
-    {
-        FunctionDeclaration main = ParseMain(body);
-        ExpressionStatement statement = Assert.IsType<ExpressionStatement>(Assert.Single(main.Body.Statements));
-        CallExpression print = Assert.IsType<CallExpression>(statement.Expression);
-
-        Assert.Equal("print", print.Name);
-        return Assert.Single(print.Arguments);
     }
 }

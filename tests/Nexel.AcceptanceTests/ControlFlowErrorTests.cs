@@ -1,8 +1,6 @@
 namespace Nexel.AcceptanceTests;
 
-using Nexel.Semantics;
-
-public sealed class ControlFlowErrorTests
+public static class ControlFlowErrorTests
 {
     public static TheoryData<string> InvalidProgramData =>
         new TheoryData<string>
@@ -23,11 +21,4 @@ public sealed class ControlFlowErrorTests
             "int f() { while (true) { return 1; } } void main() { }",
             "void main() { for (int i = 0; i < 1; i = i + 1) { } print(i); }",
         };
-
-    [Theory]
-    [MemberData(nameof(InvalidProgramData))]
-    public void InvalidProgramThrowsSemanticException(string source)
-    {
-        Assert.Throws<SemanticException>(() => InterpreterTestRunner.Run(source));
-    }
 }

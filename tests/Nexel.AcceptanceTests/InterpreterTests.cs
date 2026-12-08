@@ -2,6 +2,7 @@ namespace Nexel.AcceptanceTests;
 
 using Nexel.Lexer;
 using Nexel.Parser;
+using Nexel.Semantics;
 using Nexel.Vm;
 
 public sealed class InterpreterTests
@@ -25,6 +26,9 @@ public sealed class InterpreterTests
 
     [Theory]
     [MemberData(nameof(ExecuteProgramCases))]
+    [MemberData(nameof(NewFeaturesTests.Programs), MemberType = typeof(NewFeaturesTests))]
+    [MemberData(nameof(ControlFlowTests.Programs), MemberType = typeof(ControlFlowTests))]
+    [MemberData(nameof(DoubleAndCompoundTests.Programs), MemberType = typeof(DoubleAndCompoundTests))]
     public void ExecuteProgram(string source, string input, string expected)
     {
         Assert.Equal(expected, InterpreterTestRunner.Run(source, input));
@@ -38,23 +42,36 @@ public sealed class InterpreterTests
     }
 
     [Fact]
-    public void DivisionByZeroThrowsVmException()
-    {
-        Assert.Throws<VmException>(
-            () => InterpreterTestRunner.Run("void main() { print(10 / 0); }", ""));
-    }
-
-    [Fact]
-    public void InvalidInputThrowsVmException()
-    {
-        Assert.Throws<VmException>(
-            () => InterpreterTestRunner.Run("void main() { print(readInt()); }", "abc\n"));
-    }
-
-    [Fact]
     public void InvalidCharacterThrowsLexerException()
     {
         Assert.Throws<LexerException>(
             () => InterpreterTestRunner.Run("void main() { print(@); }", ""));
+    }
+
+    public static TheoryData<string, string> RuntimeErrors()
+    {
+        return new TheoryData<string, string>
+        {
+            { "void main() { print(10 / 0); }", "" },
+            { "void main() { print(readInt()); }", "abc\n" },
+        };
+    }
+
+    [Theory]
+    [MemberData(nameof(NewFeaturesTests.InvalidPrograms), MemberType = typeof(NewFeaturesTests))]
+    [MemberData(nameof(ControlFlowErrorTests.InvalidProgramData), MemberType = typeof(ControlFlowErrorTests))]
+    [MemberData(nameof(DoubleAndCompoundTests.InvalidPrograms), MemberType = typeof(DoubleAndCompoundTests))]
+    public void InvalidProgramThrowsSemanticException(string source)
+    {
+        Assert.Throws<SemanticException>(() => InterpreterTestRunner.Run(source));
+    }
+
+    [Theory]
+    [MemberData(nameof(RuntimeErrors))]
+    [MemberData(nameof(NewFeaturesTests.RuntimeErrors), MemberType = typeof(NewFeaturesTests))]
+    [MemberData(nameof(DoubleAndCompoundTests.RuntimeErrors), MemberType = typeof(DoubleAndCompoundTests))]
+    public void InvalidProgramThrowsVmException(string source, string input)
+    {
+        Assert.Throws<VmException>(() => InterpreterTestRunner.Run(source, input));
     }
 }

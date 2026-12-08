@@ -1,10 +1,7 @@
 namespace Nexel.Parser.UnitTests;
 
-using System.Collections.Generic;
-
 using Nexel.Ast;
-using Nexel.Lexer;
-using Nexel.Parser;
+using Nexel.TestSupport;
 
 public sealed class ControlFlowParserTests
 {
@@ -32,7 +29,7 @@ public sealed class ControlFlowParserTests
     [MemberData(nameof(BoolTypePositions))]
     public void ParseBoolTypeMatchesDeclaration(string source, LangType expected, string position)
     {
-        ProgramNode program = Parse(source);
+        ProgramNode program = ParserTestSupport.Parse(source);
         LangType actual = position switch
         {
             "return" => Assert.IsType<FunctionDeclaration>(program.Declarations[0]).ReturnType,
@@ -49,7 +46,7 @@ public sealed class ControlFlowParserTests
     [Fact]
     public void ParseBooleanLiteralsCreateBooleanLiteralExpression()
     {
-        FunctionDeclaration main = ParseMain("bool a = true; bool b = false;");
+        FunctionDeclaration main = ParserAssertions.ParseMain("bool a = true; bool b = false;");
         VariableDeclarationStatement first =
             Assert.IsType<VariableDeclarationStatement>(main.Body.Statements[0]);
         VariableDeclarationStatement second =
@@ -62,7 +59,7 @@ public sealed class ControlFlowParserTests
     [Fact]
     public void ParseIfWithoutElseCreatesIfStatement()
     {
-        FunctionDeclaration main = ParseMain("if (true) { print(1); }");
+        FunctionDeclaration main = ParserAssertions.ParseMain("if (true) { print(1); }");
         IfStatement statement = Assert.IsType<IfStatement>(Assert.Single(main.Body.Statements));
 
         Assert.IsType<BooleanLiteralExpression>(statement.Condition);
@@ -73,7 +70,7 @@ public sealed class ControlFlowParserTests
     [Fact]
     public void ParseIfWithElseCreatesBothBlocks()
     {
-        FunctionDeclaration main = ParseMain("if (true) { print(1); } else { print(0); }");
+        FunctionDeclaration main = ParserAssertions.ParseMain("if (true) { print(1); } else { print(0); }");
         IfStatement statement = Assert.IsType<IfStatement>(Assert.Single(main.Body.Statements));
 
         Assert.NotNull(statement.ElseBlock);
@@ -84,7 +81,7 @@ public sealed class ControlFlowParserTests
     [Fact]
     public void ParseWhileCreatesWhileStatement()
     {
-        FunctionDeclaration main = ParseMain("int i = 0; while (i < 3) { i = i + 1; }");
+        FunctionDeclaration main = ParserAssertions.ParseMain("int i = 0; while (i < 3) { i = i + 1; }");
         WhileStatement statement = Assert.IsType<WhileStatement>(main.Body.Statements[1]);
 
         Assert.IsType<BinaryExpression>(statement.Condition);
@@ -94,7 +91,7 @@ public sealed class ControlFlowParserTests
     [Fact]
     public void ParseForCreatesForWithAllThreeParts()
     {
-        FunctionDeclaration main = ParseMain("for (int i = 0; i < 3; i = i + 1) { print(i); }");
+        FunctionDeclaration main = ParserAssertions.ParseMain("for (int i = 0; i < 3; i = i + 1) { print(i); }");
         ForStatement statement = Assert.IsType<ForStatement>(Assert.Single(main.Body.Statements));
 
         Assert.IsType<VariableDeclarationStatement>(statement.Initializer);
@@ -106,7 +103,7 @@ public sealed class ControlFlowParserTests
     [Fact]
     public void ParseIfWithNonBoolConditionIsSyntacticallyValid()
     {
-        FunctionDeclaration main = ParseMain("if (1) { }");
+        FunctionDeclaration main = ParserAssertions.ParseMain("if (1) { }");
         IfStatement statement = Assert.IsType<IfStatement>(Assert.Single(main.Body.Statements));
 
         Assert.IsType<IntegerLiteralExpression>(statement.Condition);
@@ -115,25 +112,18 @@ public sealed class ControlFlowParserTests
     [Fact]
     public void ParseNotOperatorCreatesUnaryNot()
     {
-        BinaryExpression and = Assert.IsType<BinaryExpression>(PrintArgument("print(!true && false);"));
+        BinaryExpression and = Assert.IsType<BinaryExpression>(ParserAssertions.PrintArgument("print(!true && false);"));
         UnaryExpression not = Assert.IsType<UnaryExpression>(and.Left);
 
         Assert.Equal(UnaryOperator.Not, not.Operator);
         Assert.True(Assert.IsType<BooleanLiteralExpression>(not.Operand).Value);
     }
 
-    [Theory]
-    [MemberData(nameof(InvalidControlFlowSyntax))]
-    public void ParseInvalidControlFlowThrowsParserException(string source)
-    {
-        Assert.Throws<ParserException>(() => Parse(source));
-    }
-
     [Fact]
     public void ParseLogicalPrecedenceAndBeforeOr()
     {
         BinaryExpression or = Assert.IsType<BinaryExpression>(
-            PrintArgument("print(true || false && true);"));
+            ParserAssertions.PrintArgument("print(true || false && true);"));
 
         Assert.Equal(BinaryOperator.Or, or.Operator);
         Assert.IsType<BooleanLiteralExpression>(or.Left);
@@ -145,7 +135,7 @@ public sealed class ControlFlowParserTests
     public void ParseComparisonPrecedenceRelationalBeforeEquality()
     {
         BinaryExpression equal = Assert.IsType<BinaryExpression>(
-            PrintArgument("print(1 < 2 == true);"));
+            ParserAssertions.PrintArgument("print(1 < 2 == true);"));
 
         Assert.Equal(BinaryOperator.Equal, equal.Operator);
         Assert.IsType<BinaryExpression>(equal.Left);
@@ -156,30 +146,10 @@ public sealed class ControlFlowParserTests
     public void ParseArithmeticBeforeComparison()
     {
         BinaryExpression less = Assert.IsType<BinaryExpression>(
-            PrintArgument("print(1 + 2 < 3 * 4);"));
+            ParserAssertions.PrintArgument("print(1 + 2 < 3 * 4);"));
 
         Assert.Equal(BinaryOperator.Less, less.Operator);
         Assert.Equal(BinaryOperator.Add, Assert.IsType<BinaryExpression>(less.Left).Operator);
         Assert.Equal(BinaryOperator.Multiply, Assert.IsType<BinaryExpression>(less.Right).Operator);
-    }
-
-    private static ProgramNode Parse(string source)
-    {
-        IReadOnlyList<Token> tokens = new Lexer(source).Tokenize();
-        return new global::Nexel.Parser.Parser(tokens).ParseProgram();
-    }
-
-    private static FunctionDeclaration ParseMain(string body)
-    {
-        ProgramNode program = Parse("void main() { " + body + " }");
-        return Assert.IsType<FunctionDeclaration>(Assert.Single(program.Declarations));
-    }
-
-    private static Expression PrintArgument(string body)
-    {
-        FunctionDeclaration main = ParseMain(body);
-        ExpressionStatement statement = Assert.IsType<ExpressionStatement>(Assert.Single(main.Body.Statements));
-        CallExpression print = Assert.IsType<CallExpression>(statement.Expression);
-        return Assert.Single(print.Arguments);
     }
 }

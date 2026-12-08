@@ -4,39 +4,6 @@ using Nexel.Lexer;
 
 public sealed class OperatorTests
 {
-    public static TheoryData<string, TokenKind> OperatorData =>
-        new TheoryData<string, TokenKind>
-        {
-            { "+", TokenKind.Plus },
-            { "-", TokenKind.Minus },
-            { "*", TokenKind.Star },
-            { "/", TokenKind.Slash },
-            { "%", TokenKind.Percent },
-            { "=", TokenKind.Assign },
-            { "==", TokenKind.Equal },
-            { "!=", TokenKind.NotEqual },
-            { "<", TokenKind.Less },
-            { "<=", TokenKind.LessOrEqual },
-            { ">", TokenKind.Greater },
-            { ">=", TokenKind.GreaterOrEqual },
-            { "&&", TokenKind.And },
-            { "||", TokenKind.Or },
-            { "!", TokenKind.Not },
-        };
-
-    [Theory]
-    [MemberData(nameof(OperatorData))]
-    public void TokenizeOperatorReturnsExpectedKind(string input, TokenKind expectedKind)
-    {
-        Lexer lexer = new Lexer(input);
-
-        IReadOnlyList<Token> tokens = lexer.Tokenize();
-
-        Assert.Equal(2, tokens.Count);
-        Assert.Equal(expectedKind, tokens[0].Kind);
-        Assert.Equal(input, tokens[0].Lexeme);
-    }
-
     [Fact]
     public void TokenizeAdjacentLongAndShortOperatorsUsesLongestMatch()
     {

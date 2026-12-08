@@ -9,6 +9,202 @@ public sealed class CodegenTests
 {
     private static readonly AstPosition Pos = new AstPosition(1, 1);
 
+    public static TheoryData<Statement[], Instruction[]> MainInstructionCases =>
+        new TheoryData<Statement[], Instruction[]>
+        {
+            {
+                new Statement[]
+                {
+                    ExprStmt(Call("print", Bin(BinaryOperator.Add, Lit(10), Bin(BinaryOperator.Multiply, Lit(2), Lit(5))))),
+                },
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, 10),
+                    new Instruction(OpCode.Push, 2),
+                    new Instruction(OpCode.Push, 5),
+                    new Instruction(OpCode.Mul),
+                    new Instruction(OpCode.Add),
+                    new Instruction(OpCode.Print),
+                    new Instruction(OpCode.Return),
+                }
+            },
+            {
+                new Statement[]
+                {
+                    ExprStmt(Call("print", Bin(
+                        BinaryOperator.Add,
+                        Unary(UnaryOperator.Negate, Bin(BinaryOperator.Divide, Lit(20), Lit(5))),
+                        Unary(UnaryOperator.Plus, Bin(BinaryOperator.Modulo, Lit(17), Lit(5)))))),
+                    ExprStmt(Call("print", Call("readInt"))),
+                },
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, 20),
+                    new Instruction(OpCode.Push, 5),
+                    new Instruction(OpCode.Div),
+                    new Instruction(OpCode.Neg),
+                    new Instruction(OpCode.Push, 17),
+                    new Instruction(OpCode.Push, 5),
+                    new Instruction(OpCode.Mod),
+                    new Instruction(OpCode.Add),
+                    new Instruction(OpCode.Print),
+                    new Instruction(OpCode.ReadInt),
+                    new Instruction(OpCode.Print),
+                    new Instruction(OpCode.Return),
+                }
+            },
+            {
+                new Statement[]
+                {
+                    ExprStmt(Call("print", Call("abs", Lit(-5)))),
+                    ExprStmt(Call("print", Call("min", Lit(3), Lit(7)))),
+                    ExprStmt(Call("print", Call("max", Lit(3), Lit(7)))),
+                },
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, -5),
+                    new Instruction(OpCode.Abs),
+                    new Instruction(OpCode.Print),
+                    new Instruction(OpCode.Push, 3),
+                    new Instruction(OpCode.Push, 7),
+                    new Instruction(OpCode.Min),
+                    new Instruction(OpCode.Print),
+                    new Instruction(OpCode.Push, 3),
+                    new Instruction(OpCode.Push, 7),
+                    new Instruction(OpCode.Max),
+                    new Instruction(OpCode.Print),
+                    new Instruction(OpCode.Return),
+                }
+            },
+            {
+                new Statement[]
+                {
+                    BoolVar(Bool(true)),
+                },
+                new Instruction[]
+                {
+                    new Instruction(OpCode.PushBool, 1),
+                    new Instruction(OpCode.StoreLocal, 0),
+                    new Instruction(OpCode.Return),
+                }
+            },
+            {
+                new Statement[]
+                {
+                    new IfStatement(Pos, Bool(false), Block(ExprStmt(Call("print", Lit(1)))), elseBlock: null),
+                },
+                new Instruction[]
+                {
+                    new Instruction(OpCode.PushBool, 0),
+                    new Instruction(OpCode.JumpIfFalse, 6),
+                    new Instruction(OpCode.Push, 1),
+                    new Instruction(OpCode.Print),
+                    new Instruction(OpCode.Return),
+                }
+            },
+            {
+                new Statement[]
+                {
+                    new IfStatement(Pos, Bool(true), Block(ExprStmt(Call("print", Lit(1)))), Block(ExprStmt(Call("print", Lit(0))))),
+                },
+                new Instruction[]
+                {
+                    new Instruction(OpCode.PushBool, 1),
+                    new Instruction(OpCode.JumpIfFalse, 7),
+                    new Instruction(OpCode.Push, 1),
+                    new Instruction(OpCode.Print),
+                    new Instruction(OpCode.Jump, 9),
+                    new Instruction(OpCode.Push, 0),
+                    new Instruction(OpCode.Print),
+                    new Instruction(OpCode.Return),
+                }
+            },
+            {
+                new Statement[]
+                {
+                    new WhileStatement(Pos, Bin(BinaryOperator.Greater, Lit(0), Lit(1)), Block()),
+                },
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, 0),
+                    new Instruction(OpCode.Push, 1),
+                    new Instruction(OpCode.Greater),
+                    new Instruction(OpCode.JumpIfFalse, 7),
+                    new Instruction(OpCode.Jump, 2),
+                    new Instruction(OpCode.Return),
+                }
+            },
+            {
+                new Statement[]
+                {
+                    BoolVar(Bin(BinaryOperator.And, Bool(true), Bool(false))),
+                },
+                new Instruction[]
+                {
+                    new Instruction(OpCode.PushBool, 1),
+                    new Instruction(OpCode.JumpIfFalse, 6),
+                    new Instruction(OpCode.PushBool, 0),
+                    new Instruction(OpCode.Jump, 7),
+                    new Instruction(OpCode.PushBool, 0),
+                    new Instruction(OpCode.StoreLocal, 0),
+                    new Instruction(OpCode.Return),
+                }
+            },
+            {
+                new Statement[]
+                {
+                    BoolVar(Bin(BinaryOperator.Or, Bool(false), Bool(true))),
+                },
+                new Instruction[]
+                {
+                    new Instruction(OpCode.PushBool, 0),
+                    new Instruction(OpCode.JumpIfTrue, 6),
+                    new Instruction(OpCode.PushBool, 1),
+                    new Instruction(OpCode.Jump, 7),
+                    new Instruction(OpCode.PushBool, 1),
+                    new Instruction(OpCode.StoreLocal, 0),
+                    new Instruction(OpCode.Return),
+                }
+            },
+            {
+                new Statement[]
+                {
+                    BoolVar(Bin(BinaryOperator.Less, Lit(1), Lit(2))),
+                },
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, 1),
+                    new Instruction(OpCode.Push, 2),
+                    new Instruction(OpCode.Less),
+                    new Instruction(OpCode.StoreLocal, 0),
+                    new Instruction(OpCode.Return),
+                }
+            },
+            {
+                new Statement[]
+                {
+                    BoolVar(Unary(UnaryOperator.Not, Bool(false))),
+                },
+                new Instruction[]
+                {
+                    new Instruction(OpCode.PushBool, 0),
+                    new Instruction(OpCode.Not),
+                    new Instruction(OpCode.StoreLocal, 0),
+                    new Instruction(OpCode.Return),
+                }
+            },
+        };
+
+    [Theory]
+    [MemberData(nameof(MainInstructionCases), DisableDiscoveryEnumeration = true)]
+    public void GenerateMainEmitsExpectedInstructions(Statement[] statements, Instruction[] expected)
+    {
+        VmProgram program = Generate(MainProgram(statements));
+        VmFunction main = program.Functions[1];
+
+        Assert.Equal(expected, program.Instructions.Skip(main.EntryPoint));
+    }
+
     [Fact]
     public void GenerateEmptyMainEmitsEntryAndMainWithImplicitReturn()
     {
@@ -38,53 +234,6 @@ public sealed class CodegenTests
         Assert.Equal(expected, program.Instructions);
         Assert.Equal(0, entry.EntryPoint);
         Assert.Equal(2, main.EntryPoint);
-    }
-
-    [Fact]
-    public void GenerateNestedArithmeticExpressionEmitsStackOperations()
-    {
-        Expression expr = Bin(
-            BinaryOperator.Add,
-            Lit(10),
-            Bin(BinaryOperator.Multiply, Lit(2), Lit(5)));
-
-        AssertMainInstructions(
-            new[] { ExprStmt(Call("print", expr)) },
-            new Instruction(OpCode.Push, 10),
-            new Instruction(OpCode.Push, 2),
-            new Instruction(OpCode.Push, 5),
-            new Instruction(OpCode.Mul),
-            new Instruction(OpCode.Add),
-            new Instruction(OpCode.Print),
-            new Instruction(OpCode.Return));
-    }
-
-    [Fact]
-    public void GenerateAllLegacyArithmeticAndBuiltinsEmitExpectedInstructions()
-    {
-        Expression expr = Bin(
-            BinaryOperator.Add,
-            Unary(UnaryOperator.Negate, Bin(BinaryOperator.Divide, Lit(20), Lit(5))),
-            Unary(UnaryOperator.Plus, Bin(BinaryOperator.Modulo, Lit(17), Lit(5))));
-
-        AssertMainInstructions(
-            new[]
-            {
-                ExprStmt(Call("print", expr)),
-                ExprStmt(Call("print", Call("readInt"))),
-            },
-            new Instruction(OpCode.Push, 20),
-            new Instruction(OpCode.Push, 5),
-            new Instruction(OpCode.Div),
-            new Instruction(OpCode.Neg),
-            new Instruction(OpCode.Push, 17),
-            new Instruction(OpCode.Push, 5),
-            new Instruction(OpCode.Mod),
-            new Instruction(OpCode.Add),
-            new Instruction(OpCode.Print),
-            new Instruction(OpCode.ReadInt),
-            new Instruction(OpCode.Print),
-            new Instruction(OpCode.Return));
     }
 
     [Fact]
@@ -236,45 +385,72 @@ public sealed class CodegenTests
     }
 
     [Fact]
-    public void GenerateBuiltinAbsMinMaxEmitsDedicatedOpCodes()
+    public void GenerateDoubleLiteralsAndBuiltinsPopulatesConstantsAndOpCodes()
     {
-        Statement[] body =
+        FunctionDeclaration main = new FunctionDeclaration(
+            Pos,
+            LangType.Void,
+            "main",
+            Array.Empty<ParameterNode>(),
+            new BlockStatement(
+                Pos,
+                new Statement[]
+                {
+                    new VariableDeclarationStatement(
+                        Pos,
+                        new VariableDeclaration(Pos, LangType.Double, "x", new DoubleLiteralExpression(Pos, 1.5))),
+                    new AssignmentStatement(
+                        Pos,
+                        "x",
+                        new DoubleLiteralExpression(Pos, 2.5),
+                        AssignmentOperator.Add),
+                    new ExpressionStatement(
+                        Pos,
+                        new CallExpression(Pos, "printDouble", new Expression[] { new VariableExpression(Pos, "x") })),
+                    new ExpressionStatement(
+                        Pos,
+                        new CallExpression(
+                            Pos,
+                            "print",
+                            new Expression[]
+                            {
+                                new CallExpression(Pos, "toInt", new Expression[] { new VariableExpression(Pos, "x") }),
+                            })),
+                }));
+
+        ProgramNode ast = new ProgramNode(Pos, new Declaration[] { main });
+        VmProgram program = Generate(ast);
+
+        Assert.NotNull(program.DoubleConstants);
+        Assert.Collection(
+            program.DoubleConstants!,
+            value => Assert.Equal(1.5, value, precision: 10),
+            value => Assert.Equal(2.5, value, precision: 10));
+
+        VmFunction mainFn = program.Functions[1];
+        Instruction[] expected =
         {
-            ExprStmt(Call("print", Call("abs", Lit(-5)))),
-            ExprStmt(Call("print", Call("min", Lit(3), Lit(7)))),
-            ExprStmt(Call("print", Call("max", Lit(3), Lit(7)))),
+            new Instruction(OpCode.PushDouble, 0),
+            new Instruction(OpCode.StoreLocal, 0),
+            new Instruction(OpCode.LoadLocal, 0),
+            new Instruction(OpCode.PushDouble, 1),
+            new Instruction(OpCode.Add),
+            new Instruction(OpCode.StoreLocal, 0),
+            new Instruction(OpCode.LoadLocal, 0),
+            new Instruction(OpCode.PrintDouble),
+            new Instruction(OpCode.LoadLocal, 0),
+            new Instruction(OpCode.DoubleToInt),
+            new Instruction(OpCode.Print),
+            new Instruction(OpCode.Return),
         };
 
-        AssertMainInstructions(
-            body,
-            new Instruction(OpCode.Push, -5),
-            new Instruction(OpCode.Abs),
-            new Instruction(OpCode.Print),
-            new Instruction(OpCode.Push, 3),
-            new Instruction(OpCode.Push, 7),
-            new Instruction(OpCode.Min),
-            new Instruction(OpCode.Print),
-            new Instruction(OpCode.Push, 3),
-            new Instruction(OpCode.Push, 7),
-            new Instruction(OpCode.Max),
-            new Instruction(OpCode.Print),
-            new Instruction(OpCode.Return));
+        Assert.Equal(expected, program.Instructions.Skip(mainFn.EntryPoint));
     }
 
     private static VmProgram Generate(ProgramNode ast)
     {
         SemanticAnalyzer.Analyze(ast);
         return new VmCodeGenerator().Generate(ast);
-    }
-
-    private static void AssertMainInstructions(IReadOnlyList<Statement> mainStatements, params Instruction[] expectedMain)
-    {
-        ProgramNode ast = MainProgram(mainStatements.ToArray());
-        VmProgram program = Generate(ast);
-        VmFunction main = program.Functions[1];
-
-        IReadOnlyList<Instruction> actualMain = program.Instructions.Skip(main.EntryPoint).ToList();
-        Assert.Equal(expectedMain, actualMain);
     }
 
     private static ProgramNode MainProgram(params Statement[] statements)
@@ -312,4 +488,10 @@ public sealed class CodegenTests
 
     private static CallExpression Call(string name, params Expression[] args) =>
         new CallExpression(Pos, name, args);
+
+    private static BooleanLiteralExpression Bool(bool value) =>
+        new BooleanLiteralExpression(Pos, value);
+
+    private static VariableDeclarationStatement BoolVar(Expression initializer) =>
+        new VariableDeclarationStatement(Pos, new VariableDeclaration(Pos, LangType.Bool, "b", initializer));
 }

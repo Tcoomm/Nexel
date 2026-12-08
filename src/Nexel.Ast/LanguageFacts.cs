@@ -18,4 +18,6 @@ public static class LanguageFacts
         new BuiltinFunction(BuiltinFunctionId.Min, "min", LangType.Int, new[] { LangType.Int, LangType.Int }),
         new BuiltinFunction(BuiltinFunctionId.Max, "max", LangType.Int, new[] { LangType.Int, LangType.Int }),
     }.ToFrozenDictionary(builtin => builtin.Name, StringComparer.Ordinal);
+
+    public static bool IsValueType(LangType type) => type is LangType.Int or LangType.Bool or LangType.Double;
 }

@@ -2,293 +2,207 @@ namespace Nexel.Vm.UnitTests;
 
 public sealed class VirtualMachineTests
 {
-    public static TheoryData<OpCode, int, int, string> ArithmeticCases =>
-        new TheoryData<OpCode, int, int, string>
+    public static TheoryData<Instruction[], string, string> Programs =>
+        new TheoryData<Instruction[], string, string>
         {
-            { OpCode.Add, 10, 2, "12" },
-            { OpCode.Sub, 10, 3, "7" },
-            { OpCode.Mul, 10, 5, "50" },
-            { OpCode.Div, 20, 5, "4" },
-            { OpCode.Mod, 17, 5, "2" },
+            {
+                PushPrint(42),
+                "",
+                "42\n"
+            },
+            {
+                PushPrint(123),
+                "",
+                "123\n"
+            },
+            {
+                BinaryProgram(OpCode.Add, 10, 2),
+                "",
+                "12\n"
+            },
+            {
+                BinaryProgram(OpCode.Sub, 10, 3),
+                "",
+                "7\n"
+            },
+            {
+                BinaryProgram(OpCode.Mul, 10, 5),
+                "",
+                "50\n"
+            },
+            {
+                BinaryProgram(OpCode.Div, 20, 5),
+                "",
+                "4\n"
+            },
+            {
+                BinaryProgram(OpCode.Mod, 17, 5),
+                "",
+                "2\n"
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, 5),
+                    new Instruction(OpCode.Neg),
+                    new Instruction(OpCode.Print),
+                },
+                "",
+                "-5\n"
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, 7),
+                    new Instruction(OpCode.Push, 42),
+                    new Instruction(OpCode.Pop),
+                    new Instruction(OpCode.Print),
+                },
+                "",
+                "7\n"
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.ReadInt),
+                    new Instruction(OpCode.Push, 1),
+                    new Instruction(OpCode.Add),
+                    new Instruction(OpCode.Print),
+                },
+                "7\n",
+                "8\n"
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, 10),
+                    new Instruction(OpCode.Push, 2),
+                    new Instruction(OpCode.Push, 5),
+                    new Instruction(OpCode.Mul),
+                    new Instruction(OpCode.Add),
+                    new Instruction(OpCode.Print),
+                },
+                "",
+                "20\n"
+            },
+            {
+                Array.Empty<Instruction>(),
+                "",
+                ""
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, 10),
+                    new Instruction(OpCode.Print),
+                    new Instruction(OpCode.Push, 20),
+                    new Instruction(OpCode.Print),
+                },
+                "",
+                "10\n20\n"
+            },
         };
 
-    [Fact]
-    public void PushShouldPlaceValueOnStack()
+    public static TheoryData<Instruction[], string> InvalidPrograms =>
+        new TheoryData<Instruction[], string>
+        {
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, 10),
+                    new Instruction(OpCode.Add),
+                },
+                ""
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, 10),
+                    new Instruction(OpCode.Push, 0),
+                    new Instruction(OpCode.Div),
+                },
+                ""
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, 10),
+                    new Instruction(OpCode.Push, 0),
+                    new Instruction(OpCode.Mod),
+                },
+                ""
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.ReadInt),
+                },
+                ""
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.ReadInt),
+                },
+                "abc\n"
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Neg),
+                },
+                ""
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, int.MaxValue),
+                    new Instruction(OpCode.Push, 1),
+                    new Instruction(OpCode.Add),
+                },
+                ""
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Push, int.MinValue),
+                    new Instruction(OpCode.Neg),
+                },
+                ""
+            },
+            {
+                new Instruction[]
+                {
+                    new Instruction(OpCode.Jump, 999),
+                    new Instruction(OpCode.Return),
+                },
+                ""
+            },
+        };
+
+    [Theory]
+    [MemberData(nameof(Programs), DisableDiscoveryEnumeration = true)]
+    public void ExecuteReturnsExpectedOutput(Instruction[] instructions, string input, string expected)
     {
-        VirtualMachine virtualMachine = new VirtualMachine();
-        StringWriter output = new StringWriter();
-
-        List<Instruction> program = new List<Instruction>
-        {
-            new Instruction(OpCode.Push, 42),
-            new Instruction(OpCode.Print),
-        };
-
-        virtualMachine.Execute(program, new StringReader(string.Empty), output);
-
-        Assert.Equal("42" + Environment.NewLine, output.ToString());
+        Assert.Equal(expected.Replace("\n", Environment.NewLine, StringComparison.Ordinal), VmTestRunner.Run(instructions, input));
     }
 
     [Theory]
-    [MemberData(nameof(ArithmeticCases))]
-    public void ArithmeticUsesCorrectOperandOrder(OpCode opCode, int left, int right, string expected)
+    [MemberData(nameof(InvalidPrograms), DisableDiscoveryEnumeration = true)]
+    public void ExecuteInvalidProgramThrowsVmException(Instruction[] instructions, string input)
     {
-        string output = ExecuteAndGetOutput(
-            new List<Instruction>
-            {
-                new Instruction(OpCode.Push, left),
-                new Instruction(OpCode.Push, right),
-                new Instruction(opCode),
-                new Instruction(OpCode.Print),
-            });
-
-        Assert.Equal(expected + Environment.NewLine, output);
+        Assert.Throws<VmException>(() => VmTestRunner.Run(instructions, input));
     }
 
-    [Fact]
-    public void NegShouldNegateValue()
-    {
-        string output = ExecuteAndGetOutput(
-            new List<Instruction>
-            {
-                new Instruction(OpCode.Push, 5),
-                new Instruction(OpCode.Neg),
-                new Instruction(OpCode.Print),
-            });
+    private static Instruction[] PushPrint(int value) =>
+        new[] { new Instruction(OpCode.Push, value), new Instruction(OpCode.Print) };
 
-        Assert.Equal("-5" + Environment.NewLine, output);
-    }
-
-    [Fact]
-    public void PopShouldRemoveValueFromStack()
-    {
-        string output = ExecuteAndGetOutput(
-            new List<Instruction>
-            {
-                new Instruction(OpCode.Push, 7),
-                new Instruction(OpCode.Push, 42),
-                new Instruction(OpCode.Pop),
-                new Instruction(OpCode.Print),
-            });
-
-        Assert.Equal("7" + Environment.NewLine, output);
-    }
-
-    [Fact]
-    public void InputShouldReadInteger()
-    {
-        string output = ExecuteAndGetOutput(
-            new List<Instruction>
-            {
-                new Instruction(OpCode.ReadInt),
-                new Instruction(OpCode.Push, 1),
-                new Instruction(OpCode.Add),
-                new Instruction(OpCode.Print),
-            },
-            "7" + Environment.NewLine);
-
-        Assert.Equal("8" + Environment.NewLine, output);
-    }
-
-    [Fact]
-    public void PrintShouldWriteOneLine()
-    {
-        string output = ExecuteAndGetOutput(
-            new List<Instruction>
-            {
-                new Instruction(OpCode.Push, 123),
-                new Instruction(OpCode.Print),
-            });
-
-        Assert.Equal("123" + Environment.NewLine, output);
-    }
-
-    [Fact]
-    public void CompoundExpressionShouldProduceTwenty()
-    {
-        string output = ExecuteAndGetOutput(
-            new List<Instruction>
-            {
-                new Instruction(OpCode.Push, 10),
-                new Instruction(OpCode.Push, 2),
-                new Instruction(OpCode.Push, 5),
-                new Instruction(OpCode.Mul),
-                new Instruction(OpCode.Add),
-                new Instruction(OpCode.Print),
-            });
-
-        Assert.Equal("20" + Environment.NewLine, output);
-    }
-
-    [Fact]
-    public void EmptyProgramShouldCompleteSuccessfully()
-    {
-        VirtualMachine virtualMachine = new VirtualMachine();
-
-        virtualMachine.Execute(
-            new List<Instruction>(),
-            new StringReader(string.Empty),
-            new StringWriter());
-    }
-
-    [Fact]
-    public void MultiplePrintShouldWriteSeparateLines()
-    {
-        string output = ExecuteAndGetOutput(
-            new List<Instruction>
-            {
-                new Instruction(OpCode.Push, 10),
-                new Instruction(OpCode.Print),
-                new Instruction(OpCode.Push, 20),
-                new Instruction(OpCode.Print),
-            });
-
-        Assert.Equal(
-            "10" + Environment.NewLine + "20" + Environment.NewLine,
-            output);
-    }
-
-    [Fact]
-    public void BinaryInstructionShouldThrowOnStackUnderflow()
-    {
-        VirtualMachine virtualMachine = new VirtualMachine();
-
-        List<Instruction> program = new List<Instruction>
+    private static Instruction[] BinaryProgram(OpCode opCode, int left, int right) =>
+        new[]
         {
-            new Instruction(OpCode.Push, 10),
-            new Instruction(OpCode.Add),
+            new Instruction(OpCode.Push, left),
+            new Instruction(OpCode.Push, right),
+            new Instruction(opCode),
+            new Instruction(OpCode.Print),
         };
-
-        Assert.Throws<VmException>(() =>
-            virtualMachine.Execute(
-                program,
-                new StringReader(string.Empty),
-                new StringWriter()));
-    }
-
-    [Fact]
-    public void DivShouldThrowOnZero()
-    {
-        VirtualMachine virtualMachine = new VirtualMachine();
-
-        List<Instruction> program = new List<Instruction>
-        {
-            new Instruction(OpCode.Push, 10),
-            new Instruction(OpCode.Push, 0),
-            new Instruction(OpCode.Div),
-        };
-
-        Assert.Throws<VmException>(() =>
-            virtualMachine.Execute(
-                program,
-                new StringReader(string.Empty),
-                new StringWriter()));
-    }
-
-    [Fact]
-    public void ModShouldThrowOnZero()
-    {
-        VirtualMachine virtualMachine = new VirtualMachine();
-
-        List<Instruction> program = new List<Instruction>
-        {
-            new Instruction(OpCode.Push, 10),
-            new Instruction(OpCode.Push, 0),
-            new Instruction(OpCode.Mod),
-        };
-
-        Assert.Throws<VmException>(() =>
-            virtualMachine.Execute(
-                program,
-                new StringReader(string.Empty),
-                new StringWriter()));
-    }
-
-    [Fact]
-    public void InputShouldThrowOnEndOfInput()
-    {
-        VirtualMachine virtualMachine = new VirtualMachine();
-
-        Assert.Throws<VmException>(() =>
-            virtualMachine.Execute(
-                new List<Instruction> { new Instruction(OpCode.ReadInt) },
-                new StringReader(string.Empty),
-                new StringWriter()));
-    }
-
-    [Fact]
-    public void InputShouldThrowOnInvalidInteger()
-    {
-        VirtualMachine virtualMachine = new VirtualMachine();
-
-        Assert.Throws<VmException>(() =>
-            virtualMachine.Execute(
-                new List<Instruction> { new Instruction(OpCode.ReadInt) },
-                new StringReader("abc" + Environment.NewLine),
-                new StringWriter()));
-    }
-
-    [Fact]
-    public void NegShouldThrowOnEmptyStack()
-    {
-        VirtualMachine virtualMachine = new VirtualMachine();
-
-        Assert.Throws<VmException>(() =>
-            virtualMachine.Execute(
-                new List<Instruction> { new Instruction(OpCode.Neg) },
-                new StringReader(string.Empty),
-                new StringWriter()));
-    }
-
-    [Fact]
-    public void ArithmeticOverflowShouldThrowVmException()
-    {
-        VirtualMachine virtualMachine = new VirtualMachine();
-
-        List<Instruction> program = new List<Instruction>
-        {
-            new Instruction(OpCode.Push, int.MaxValue),
-            new Instruction(OpCode.Push, 1),
-            new Instruction(OpCode.Add),
-        };
-
-        Assert.Throws<VmException>(() =>
-            virtualMachine.Execute(
-                program,
-                new StringReader(string.Empty),
-                new StringWriter()));
-    }
-
-    [Fact]
-    public void NegatingMinValueShouldThrowVmException()
-    {
-        VirtualMachine virtualMachine = new VirtualMachine();
-
-        List<Instruction> program = new List<Instruction>
-        {
-            new Instruction(OpCode.Push, int.MinValue),
-            new Instruction(OpCode.Neg),
-        };
-
-        Assert.Throws<VmException>(() =>
-            virtualMachine.Execute(
-                program,
-                new StringReader(string.Empty),
-                new StringWriter()));
-    }
-
-    private static string ExecuteAndGetOutput(
-        IReadOnlyList<Instruction> program,
-        string input = "")
-    {
-        VirtualMachine virtualMachine = new VirtualMachine();
-        StringWriter output = new StringWriter();
-
-        virtualMachine.Execute(
-            program,
-            new StringReader(input),
-            output);
-
-        return output.ToString();
-    }
 }
